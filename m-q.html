@@ -1,0 +1,3141 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Q-MATE | Cinematic Digital Queue & Token Pass System</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+:root {
+  --primary: #2563EB;
+  --primary-light: #3B82F6;
+  --primary-glow: rgba(37, 99, 235, 0.35);
+  --secondary: #0F766E;
+  --secondary-light: #14B8A6;
+  --bg-dark: #070B14;
+  --bg-surface: #0F172A;
+  --bg-light: #F8FAFC;
+  --white: #FFFFFF;
+  --text-dark: #1E293B;
+  --text-muted: #64748B;
+  --success: #16A34A;
+  --warning: #F59E0B;
+  --danger: #DC2626;
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.45);
+  --shadow-cinematic: 0 24px 60px -15px rgba(15, 23, 42, 0.14);
+  --shadow-glow: 0 0 32px rgba(37, 99, 235, 0.25);
+  --radius-xl: 20px;
+  --radius-lg: 14px;
+  --transition-cinematic: all 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { box-sizing: border-box; }
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: var(--bg-light);
+  color: var(--text-dark);
+  margin: 0;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4, h5, .font-display { font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.02em; }
+
+/* Cinematic Motion & Animations */
+@keyframes pulseRing {
+  0% { transform: scale(0.85); opacity: 0.9; }
+  70% { transform: scale(2.1); opacity: 0; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(0.6deg); }
+}
+@keyframes meshShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes pageReveal {
+  from { opacity: 0; transform: translateY(16px) scale(0.99); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes shimmerSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+@keyframes tokenPop {
+  0% { transform: scale(0.92); opacity: 0.4; }
+  60% { transform: scale(1.03); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.view-animate { animation: pageReveal 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.token-pop { animation: tokenPop 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* Live Pulse Beacon */
+.live-beacon {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--success);
+  position: relative;
+}
+.live-beacon::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: var(--success);
+  animation: pulseRing 1.9s infinite;
+}
+.live-beacon.danger { background: var(--danger); }
+.live-beacon.danger::after { background: var(--danger); }
+
+/* Cinematic Hero & Public Shell */
+.cinematic-hero {
+  background: radial-gradient(circle at 15% 20%, rgba(37, 99, 235, 0.32), transparent 42%),
+              radial-gradient(circle at 85% 30%, rgba(15, 118, 110, 0.35), transparent 45%),
+              linear-gradient(135deg, #060B19 0%, #0D1936 52%, #082F2E 100%);
+  background-size: 200% 200%;
+  animation: meshShift 16s ease infinite;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.cinematic-grid-overlay {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  pointer-events: none;
+}
+.glass-nav {
+  background: rgba(10, 17, 34, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.glass-card-dark {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+}
+.float-card { animation: floatSlow 6s ease-in-out infinite; }
+
+/* Premium Glass & Elevated Cards */
+.c-card {
+  background: var(--white);
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.06);
+  transition: var(--transition-cinematic);
+  position: relative;
+  overflow: hidden;
+}
+.c-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-cinematic);
+  border-color: rgba(37, 99, 235, 0.25);
+}
+.stat-card-cinematic {
+  background: linear-gradient(145deg, #FFFFFF 0%, #F8FAFC 100%);
+  border: 1px solid #E2E8F0;
+  border-radius: var(--radius-xl);
+  padding: 1.35rem;
+  transition: var(--transition-cinematic);
+  position: relative;
+  overflow: hidden;
+}
+.stat-card-cinematic::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--primary), var(--secondary));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.stat-card-cinematic:hover { transform: translateY(-4px); box-shadow: var(--shadow-cinematic); }
+.stat-card-cinematic:hover::before { opacity: 1; }
+
+/* Cinematic Buttons */
+.btn-cinematic {
+  background: linear-gradient(135deg, var(--primary) 0%, #1D4ED8 100%);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 0.65rem 1.35rem;
+  font-weight: 600;
+  box-shadow: 0 8px 22px -6px rgba(37, 99, 235, 0.55);
+  transition: var(--transition-cinematic);
+  position: relative;
+  overflow: hidden;
+}
+.btn-cinematic:hover {
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -6px rgba(37, 99, 235, 0.7);
+}
+.btn-teal {
+  background: linear-gradient(135deg, var(--secondary) 0%, #0D9488 100%);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 0.65rem 1.35rem;
+  font-weight: 600;
+  box-shadow: 0 8px 22px -6px rgba(15, 118, 110, 0.5);
+  transition: var(--transition-cinematic);
+}
+.btn-teal:hover { color: #fff; transform: translateY(-2px); }
+
+/* Dashboard Layout Architecture */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  background: #F1F5F9;
+}
+.app-sidebar {
+  width: 272px;
+  background: linear-gradient(180deg, #090F1E 0%, #0F172A 100%);
+  color: #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; bottom: 0; left: 0;
+  z-index: 1040;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+.app-main {
+  flex: 1;
+  margin-left: 272px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.78rem 1.1rem;
+  margin: 0.2rem 0.85rem;
+  border-radius: 12px;
+  color: #94A3B8;
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.92rem;
+  transition: all 0.25s ease;
+  cursor: pointer;
+}
+.sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #F8FAFC;
+  transform: translateX(3px);
+}
+.sidebar-link.active {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.25), rgba(15, 118, 110, 0.22));
+  color: #FFFFFF;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.5);
+}
+.topbar-glass {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid #E2E8F0;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+/* Digital Boarding-Pass Token Ticket */
+.token-pass-ticket {
+  background: linear-gradient(135deg, #0B132B 0%, #162447 55%, #0F4C5C 100%);
+  color: #fff;
+  border-radius: 24px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 28px 60px -15px rgba(11, 19, 43, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.token-pass-ticket::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; width: 50%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+  animation: shimmerSweep 4.5s infinite;
+  pointer-events: none;
+}
+.ticket-perforation {
+  border-top: 2px dashed rgba(255, 255, 255, 0.22);
+  position: relative;
+}
+.ticket-perforation::before, .ticket-perforation::after {
+  content: '';
+  position: absolute;
+  top: -13px;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: #F1F5F9;
+}
+.ticket-perforation::before { left: -28px; }
+.ticket-perforation::after { right: -28px; }
+
+/* Cinematic TV Queue Display Screen */
+.tv-display-screen {
+  min-height: 100vh;
+  background: radial-gradient(circle at top right, #102A43 0%, #050914 55%, #061A1E 100%);
+  color: #F8FAFC;
+}
+.tv-serving-card {
+  background: linear-gradient(145deg, rgba(37, 99, 235, 0.18), rgba(15, 118, 110, 0.16));
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 24px;
+  box-shadow: 0 0 45px rgba(37, 99, 235, 0.22);
+}
+
+/* Status Badges */
+.badge-soft-primary { background: rgba(37, 99, 235, 0.12); color: #1D4ED8; font-weight: 600; }
+.badge-soft-success { background: rgba(22, 163, 74, 0.13); color: #15803D; font-weight: 600; }
+.badge-soft-warning { background: rgba(245, 158, 11, 0.15); color: #B45309; font-weight: 600; }
+.badge-soft-danger  { background: rgba(220, 38, 38, 0.13); color: #B91C1C; font-weight: 600; }
+.badge-soft-teal    { background: rgba(15, 118, 110, 0.14); color: #0F766E; font-weight: 600; }
+.badge-soft-slate   { background: rgba(100, 116, 139, 0.14); color: #334155; font-weight: 600; }
+
+/* Responsive */
+@media (max-width: 991.98px) {
+  .app-sidebar { transform: translateX(-100%); }
+  .app-sidebar.open { transform: translateX(0); }
+  .app-main { margin-left: 0; }
+}
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- Toast Notification Container -->
+<div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 2000;"></div>
+
+<!-- Dynamic Modal Host -->
+<div class="modal fade" id="globalModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+      <div class="modal-header border-bottom-0 pb-0">
+        <h5 class="modal-title fw-bold" id="globalModalTitle">Modal</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="globalModalBody"></div>
+      <div class="modal-footer border-top-0 pt-0" id="globalModalFooter"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Application Root -->
+<div id="appRoot"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/**
+ * ============================================================================
+ * Q-MATE CINEMATIC ARCHITECTURE
+ * Modular LocalStorage Engine, Auth, Queue State Machine, QR/PDF, & Analytics
+ * ============================================================================
+ */
+
+const STORAGE_KEYS = {
+  USERS: 'qmate_users',
+  PATIENTS: 'qmate_patients',
+  DOCTORS: 'qmate_doctors',
+  DEPARTMENTS: 'qmate_departments',
+  APPOINTMENTS: 'qmate_appointments',
+  TOKENS: 'qmate_tokens',
+  QUEUES: 'qmate_queues',
+  NOTIFICATIONS: 'qmate_notifications',
+  SETTINGS: 'qmate_settings',
+  CURRENT_USER: 'qmate_current_user'
+};
+
+/* --------------------- 1. STORAGE LAYER (js/storage.js) --------------------- */
+const Storage = {
+  getData(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return key === STORAGE_KEYS.SETTINGS || key === STORAGE_KEYS.CURRENT_USER ? null : [];
+      return JSON.parse(raw);
+    } catch (e) {
+      console.error('Storage parse error for', key, e);
+      return key === STORAGE_KEYS.SETTINGS || key === STORAGE_KEYS.CURRENT_USER ? null : [];
+    }
+  },
+  setData(key, data) {
+    localStorage.setItem(key, JSON.stringify(data));
+    window.dispatchEvent(new CustomEvent('qmate:storage', { detail: { key } }));
+  },
+  addData(key, item) {
+    const list = this.getData(key) || [];
+    list.push(item);
+    this.setData(key, list);
+    return item;
+  },
+  updateData(key, id, updatedData) {
+    const list = this.getData(key) || [];
+    const idx = list.findIndex(x => x.id === id);
+    if (idx !== -1) {
+      list[idx] = { ...list[idx], ...updatedData };
+      this.setData(key, list);
+      return list[idx];
+    }
+    return null;
+  },
+  deleteData(key, id) {
+    const list = this.getData(key) || [];
+    const filtered = list.filter(x => x.id !== id);
+    this.setData(key, filtered);
+  },
+  clearData(key) {
+    localStorage.removeItem(key);
+  },
+  generateUniqueId(prefix = 'ID') {
+    return `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+  },
+  todayStr() {
+    const d = new Date();
+    return d.toISOString().split('T')[0];
+  },
+  initializeDatabase(forceReset = false) {
+    const existingUsers = this.getData(STORAGE_KEYS.USERS);
+    if (!forceReset && existingUsers && existingUsers.length > 0) return;
+
+    const today = this.todayStr();
+    const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+
+    const settings = {
+      clinicName: 'Q-MATE Premier Medical Center',
+      clinicAddress: '742 Evergreen Medical Plaza, Suite 400, Metro City',
+      contactNumber: '+1 (800) 555-0199',
+      openingTime: '08:00',
+      closingTime: '20:00',
+      avgConsultationDuration: 12,
+      tokenPrefix: 'QM',
+      maxDailyAppointments: 30,
+      cancellationPolicy: 'Appointments may be cancelled up to 2 hours prior to the scheduled consultation slot.'
+    };
+
+    const departments = [
+      { id: 'DEPT-01', name: 'Cardiology', code: 'CARD', description: 'Comprehensive heart diagnostics, ECG, echocardiography, and preventive cardiology.', floor: '2nd Floor, Wing A', icon: 'bi-heart-pulse-fill' },
+      { id: 'DEPT-02', name: 'Neurology', code: 'NEUR', description: 'Advanced neurological care for migraines, stroke recovery, and nerve disorders.', floor: '3rd Floor, Wing B', icon: 'bi-activity' },
+      { id: 'DEPT-03', name: 'Orthopedics', code: 'ORTH', description: 'Bone, joint, spine rehabilitation, and sports medicine specialists.', floor: '1st Floor, Wing C', icon: 'bi-bandaid-fill' },
+      { id: 'DEPT-04', name: 'Dermatology', code: 'DERM', description: 'Clinical dermatology, laser therapies, and skin wellness diagnostics.', floor: '2nd Floor, Wing B', icon: 'bi-shield-plus' },
+      { id: 'DEPT-05', name: 'General Medicine', code: 'MEDC', description: 'Primary care, internal medicine, preventive health screenings, and chronic care.', floor: 'Ground Floor, Wing A', icon: 'bi-clipboard2-pulse-fill' },
+      { id: 'DEPT-06', name: 'Pediatrics', code: 'PEDI', description: 'Dedicated infant, child, and adolescent healthcare & immunization.', floor: '1st Floor, Wing A', icon: 'bi-emoji-smile-fill' },
+      { id: 'DEPT-07', name: 'Gynecology', code: 'GYNE', description: 'Women’s health, prenatal care, and specialized diagnostic screenings.', floor: '3rd Floor, Wing A', icon: 'bi-person-hearts' },
+      { id: 'DEPT-08', name: 'Dental', code: 'DENT', description: 'Digital dentistry, painless root canal therapy, and orthodontics.', floor: 'Ground Floor, Wing B', icon: 'bi-stars' }
+    ];
+
+    const doctors = [
+      { id: 'DOC-101', userId: 'USR-DOC-101', name: 'Dr. Elena Vance', email: 'elena.vance@qmate.clinic', phone: '+1 555-0101', specialization: 'Interventional Cardiologist', departmentId: 'DEPT-01', fee: 120, availableDays: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], startTime: '09:00', endTime: '17:00', maxDailyPatients: 25, status: 'Available', room: 'Room 204' },
+      { id: 'DOC-102', userId: 'USR-DOC-102', name: 'Dr. Marcus Sterling', email: 'marcus.sterling@qmate.clinic', phone: '+1 555-0102', specialization: 'Senior Neurologist', departmentId: 'DEPT-02', fee: 140, availableDays: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], startTime: '09:30', endTime: '16:30', maxDailyPatients: 20, status: 'Available', room: 'Room 308' },
+      { id: 'DOC-103', userId: 'USR-DOC-103', name: 'Dr. Aisha Patel', email: 'aisha.patel@qmate.clinic', phone: '+1 555-0103', specialization: 'Orthopedic Surgeon', departmentId: 'DEPT-03', fee: 110, availableDays: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], startTime: '10:00', endTime: '18:00', maxDailyPatients: 22, status: 'Available', room: 'Room 112' },
+      { id: 'DOC-104', userId: 'USR-DOC-104', name: 'Dr. Julian Mercer', email: 'julian.mercer@qmate.clinic', phone: '+1 555-0104', specialization: 'Consultant Dermatologist', departmentId: 'DEPT-04', fee: 95, availableDays: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], startTime: '09:00', endTime: '15:00', maxDailyPatients: 28, status: 'Available', room: 'Room 215' },
+      { id: 'DOC-105', userId: 'USR-DOC-105', name: 'Dr. Sophia Chen', email: 'sophia.chen@qmate.clinic', phone: '+1 555-0105', specialization: 'Internal Medicine Specialist', departmentId: 'DEPT-05', fee: 80, availableDays: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], startTime: '08:30', endTime: '17:30', maxDailyPatients: 30, status: 'Available', room: 'Room 102' },
+      { id: 'DOC-106', userId: 'USR-DOC-106', name: 'Dr. Liam O’Connor', email: 'liam.oconnor@qmate.clinic', phone: '+1 555-0106', specialization: 'Lead Pediatrician', departmentId: 'DEPT-06', fee: 85, availableDays: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], startTime: '09:00', endTime: '16:00', maxDailyPatients: 26, status: 'Available', room: 'Room 106' }
+    ];
+
+    const patients = [
+      { id: 'PAT-1001', userId: 'USR-PAT-1001', name: 'Sarah Jenkins', email: 'sarah.patient@qmate.clinic', phone: '+1 555-2301', age: 34, gender: 'Female', address: '128 Oakridge Ave, Apt 4B', bloodGroup: 'O+', registrationDate: yesterday },
+      { id: 'PAT-1002', userId: 'USR-PAT-1002', name: 'David Kim', email: 'david.kim@example.com', phone: '+1 555-2302', age: 47, gender: 'Male', address: '89 Harbor View Dr', bloodGroup: 'A+', registrationDate: yesterday },
+      { id: 'PAT-1003', userId: 'USR-PAT-1003', name: 'Amara Okafor', email: 'amara.okafor@example.com', phone: '+1 555-2303', age: 29, gender: 'Female', address: '412 Maple Street', bloodGroup: 'B+', registrationDate: today },
+      { id: 'PAT-1004', userId: 'USR-PAT-1004', name: 'Robert Alvarez', email: 'robert.alvarez@example.com', phone: '+1 555-2304', age: 61, gender: 'Male', address: '77 Cedar Lane', bloodGroup: 'AB+', registrationDate: today },
+      { id: 'PAT-1005', userId: 'USR-PAT-1005', name: 'Chloe Dubois', email: 'chloe.dubois@example.com', phone: '+1 555-2305', age: 25, gender: 'Female', address: '910 Pinecrest Blvd', bloodGroup: 'O-', registrationDate: today }
+    ];
+
+    const users = [
+      { id: 'USR-ADMIN-01', name: 'System Administrator', email: 'admin@qmate.clinic', password: 'password123', role: 'Admin', linkedId: 'ADMIN-01' },
+      { id: 'USR-REC-01', name: 'Hannah Brooks (Front Desk)', email: 'reception@qmate.clinic', password: 'password123', role: 'Receptionist', linkedId: 'REC-01', shift: 'Morning (08:00 - 16:00)' },
+      { id: 'USR-REC-02', name: 'Carlos Rivera (Desk B)', email: 'carlos.rec@qmate.clinic', password: 'password123', role: 'Receptionist', linkedId: 'REC-02', shift: 'Evening (14:00 - 20:00)' },
+      { id: 'USR-DOC-101', name: 'Dr. Elena Vance', email: 'doctor@qmate.clinic', password: 'password123', role: 'Doctor', linkedId: 'DOC-101' },
+      { id: 'USR-DOC-102', name: 'Dr. Marcus Sterling', email: 'marcus.sterling@qmate.clinic', password: 'password123', role: 'Doctor', linkedId: 'DOC-102' },
+      { id: 'USR-DOC-103', name: 'Dr. Aisha Patel', email: 'aisha.patel@qmate.clinic', password: 'password123', role: 'Doctor', linkedId: 'DOC-103' },
+      { id: 'USR-PAT-1001', name: 'Sarah Jenkins', email: 'patient@qmate.clinic', password: 'password123', role: 'Patient', linkedId: 'PAT-1001' },
+      { id: 'USR-PAT-1002', name: 'David Kim', email: 'david.kim@example.com', password: 'password123', role: 'Patient', linkedId: 'PAT-1002' }
+    ];
+
+    const appointments = [
+      { id: 'APT-5001', patientId: 'PAT-1002', patientName: 'David Kim', doctorId: 'DOC-101', departmentId: 'DEPT-01', date: today, timeSlot: '09:30 AM', reason: 'Routine ECG & blood pressure review', status: 'Completed', createdAt: yesterday },
+      { id: 'APT-5002', patientId: 'PAT-1004', patientName: 'Robert Alvarez', doctorId: 'DOC-101', departmentId: 'DEPT-01', date: today, timeSlot: '10:00 AM', reason: 'Chest palpitations follow-up', status: 'Checked-In', createdAt: today },
+      { id: 'APT-5003', patientId: 'PAT-1001', patientName: 'Sarah Jenkins', doctorId: 'DOC-101', departmentId: 'DEPT-01', date: today, timeSlot: '10:30 AM', reason: 'Cardiovascular wellness screening', status: 'Checked-In', createdAt: today },
+      { id: 'APT-5004', patientId: 'PAT-1003', patientName: 'Amara Okafor', doctorId: 'DOC-102', departmentId: 'DEPT-02', date: today, timeSlot: '11:00 AM', reason: 'Recurring migraine consultation', status: 'Checked-In', createdAt: today },
+      { id: 'APT-5005', patientId: 'PAT-1005', patientName: 'Chloe Dubois', doctorId: 'DOC-103', departmentId: 'DEPT-03', date: today, timeSlot: '11:30 AM', reason: 'Left ankle sprain assessment', status: 'Confirmed', createdAt: today }
+    ];
+
+    const tokens = [
+      { id: 'TKN-9001', tokenNumber: 'CARD-001', sequenceNum: 1, patientId: 'PAT-1002', patientName: 'David Kim', doctorId: 'DOC-101', departmentId: 'DEPT-01', appointmentId: 'APT-5001', tokenType: 'Appointment', date: today, generatedTime: '09:15 AM', queuePosition: 0, status: 'Completed', estimatedWaitMinutes: 0, consultationNotes: 'BP 122/78. Normal sinus rhythm. Continue current regimen.' },
+      { id: 'TKN-9002', tokenNumber: 'CARD-002', sequenceNum: 2, patientId: 'PAT-1004', patientName: 'Robert Alvarez', doctorId: 'DOC-101', departmentId: 'DEPT-01', appointmentId: 'APT-5002', tokenType: 'Appointment', date: today, generatedTime: '09:48 AM', queuePosition: 0, status: 'Serving', estimatedWaitMinutes: 0, consultationNotes: '' },
+      { id: 'TKN-9003', tokenNumber: 'CARD-003', sequenceNum: 3, patientId: 'PAT-1001', patientName: 'Sarah Jenkins', doctorId: 'DOC-101', departmentId: 'DEPT-01', appointmentId: 'APT-5003', tokenType: 'Appointment', date: today, generatedTime: '10:05 AM', queuePosition: 1, status: 'Waiting', estimatedWaitMinutes: 12, consultationNotes: '' },
+      { id: 'TKN-9004', tokenNumber: 'NEUR-001', sequenceNum: 1, patientId: 'PAT-1003', patientName: 'Amara Okafor', doctorId: 'DOC-102', departmentId: 'DEPT-02', appointmentId: 'APT-5004', tokenType: 'Appointment', date: today, generatedTime: '10:20 AM', queuePosition: 1, status: 'Called', estimatedWaitMinutes: 0, consultationNotes: '' }
+    ];
+
+    const notifications = [
+      { id: 'NOTIF-01', userId: 'USR-PAT-1001', title: 'Token CARD-003 Active', message: 'Your digital token CARD-003 with Dr. Elena Vance is #1 in queue (~12 mins wait).', timestamp: 'Just now', read: false, type: 'info' },
+      { id: 'NOTIF-02', userId: 'USR-PAT-1001', title: 'Appointment Confirmed', message: 'Your Cardiology appointment for today at 10:30 AM is confirmed.', timestamp: 'Today, 09:00 AM', read: true, type: 'success' }
+    ];
+
+    this.setData(STORAGE_KEYS.SETTINGS, settings);
+    this.setData(STORAGE_KEYS.DEPARTMENTS, departments);
+    this.setData(STORAGE_KEYS.DOCTORS, doctors);
+    this.setData(STORAGE_KEYS.PATIENTS, patients);
+    this.setData(STORAGE_KEYS.USERS, users);
+    this.setData(STORAGE_KEYS.APPOINTMENTS, appointments);
+    this.setData(STORAGE_KEYS.TOKENS, tokens);
+    this.setData(STORAGE_KEYS.QUEUES, []);
+    this.setData(STORAGE_KEYS.NOTIFICATIONS, notifications);
+  },
+  exportDatabase() {
+    const backup = {
+      exportedAt: new Date().toISOString(),
+      system: 'Q-MATE Cinematic Clinic Queue System (Academic Demo Backup)',
+      data: {
+        users: this.getData(STORAGE_KEYS.USERS),
+        patients: this.getData(STORAGE_KEYS.PATIENTS),
+        doctors: this.getData(STORAGE_KEYS.DOCTORS),
+        departments: this.getData(STORAGE_KEYS.DEPARTMENTS),
+        appointments: this.getData(STORAGE_KEYS.APPOINTMENTS),
+        tokens: this.getData(STORAGE_KEYS.TOKENS),
+        notifications: this.getData(STORAGE_KEYS.NOTIFICATIONS),
+        settings: this.getData(STORAGE_KEYS.SETTINGS)
+      }
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Q-MATE-Backup-${this.todayStr()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    UI.toast('Database JSON backup exported successfully.', 'success');
+  },
+  importDatabase(jsonString) {
+    try {
+      const parsed = JSON.parse(jsonString);
+      const d = parsed.data || parsed;
+      if (!Array.isArray(d.users) || !Array.isArray(d.doctors) || !Array.isArray(d.departments)) {
+        throw new Error('Invalid Q-MATE schema: missing core collections.');
+      }
+      this.setData(STORAGE_KEYS.USERS, d.users);
+      this.setData(STORAGE_KEYS.PATIENTS, d.patients || []);
+      this.setData(STORAGE_KEYS.DOCTORS, d.doctors);
+      this.setData(STORAGE_KEYS.DEPARTMENTS, d.departments);
+      this.setData(STORAGE_KEYS.APPOINTMENTS, d.appointments || []);
+      this.setData(STORAGE_KEYS.TOKENS, d.tokens || []);
+      this.setData(STORAGE_KEYS.NOTIFICATIONS, d.notifications || []);
+      if (d.settings) this.setData(STORAGE_KEYS.SETTINGS, d.settings);
+      UI.toast('Database restored from JSON backup!', 'success');
+      Router.render();
+    } catch (err) {
+      UI.toast('Import failed: ' + err.message, 'danger');
+    }
+  }
+};
+
+/* --------------------- 2. AUTHENTICATION (js/auth.js) --------------------- */
+const Auth = {
+  getCurrentUser() {
+    return Storage.getData(STORAGE_KEYS.CURRENT_USER);
+  },
+  login(email, password) {
+    const users = Storage.getData(STORAGE_KEYS.USERS) || [];
+    const user = users.find(u => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password);
+    if (!user) return { ok: false, message: 'Invalid email or password.' };
+    Storage.setData(STORAGE_KEYS.CURRENT_USER, user);
+    UI.toast(`Welcome back, ${user.name}!`, 'success');
+    this.redirectByRole(user.role);
+    return { ok: true, user };
+  },
+  quickDemoLogin(role) {
+    const users = Storage.getData(STORAGE_KEYS.USERS) || [];
+    const user = users.find(u => u.role === role);
+    if (user) {
+      Storage.setData(STORAGE_KEYS.CURRENT_USER, user);
+      UI.toast(`Entered ${role} Cinematic Workspace (${user.name})`, 'success');
+      this.redirectByRole(role);
+    }
+  },
+  registerPatient(payload) {
+    const users = Storage.getData(STORAGE_KEYS.USERS) || [];
+    if (users.some(u => u.email.toLowerCase() === payload.email.trim().toLowerCase())) {
+      return { ok: false, message: 'An account with this email already exists.' };
+    }
+    const patientId = Storage.generateUniqueId('PAT');
+    const userId = Storage.generateUniqueId('USR');
+    const newPatient = {
+      id: patientId,
+      userId,
+      name: payload.name.trim(),
+      email: payload.email.trim(),
+      phone: payload.phone.trim(),
+      age: Number(payload.age),
+      gender: payload.gender,
+      address: payload.address.trim(),
+      bloodGroup: payload.bloodGroup || 'Unknown',
+      registrationDate: Storage.todayStr()
+    };
+    const newUser = {
+      id: userId,
+      name: payload.name.trim(),
+      email: payload.email.trim(),
+      password: payload.password,
+      role: 'Patient',
+      linkedId: patientId
+    };
+    Storage.addData(STORAGE_KEYS.PATIENTS, newPatient);
+    Storage.addData(STORAGE_KEYS.USERS, newUser);
+    Storage.setData(STORAGE_KEYS.CURRENT_USER, newUser);
+    Notifications.push(userId, 'Welcome to Q-MATE', 'Your patient profile is active. You can now book appointments and generate digital QR token passes.', 'success');
+    UI.toast('Registration complete! Redirecting to Patient Portal...', 'success');
+    Router.go('patient/dashboard');
+    return { ok: true };
+  },
+  logout() {
+    Storage.clearData(STORAGE_KEYS.CURRENT_USER);
+    UI.toast('Signed out safely.', 'info');
+    Router.go('index');
+  },
+  redirectByRole(role) {
+    const map = {
+      Admin: 'admin/dashboard',
+      Receptionist: 'receptionist/dashboard',
+      Doctor: 'doctor/dashboard',
+      Patient: 'patient/dashboard'
+    };
+    Router.go(map[role] || 'index');
+  }
+};
+
+/* --------------------- 3. NOTIFICATIONS (js/notifications.js) --------------------- */
+const Notifications = {
+  push(userId, title, message, type = 'info') {
+    Storage.addData(STORAGE_KEYS.NOTIFICATIONS, {
+      id: Storage.generateUniqueId('NTF'),
+      userId,
+      title,
+      message,
+      type,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      read: false
+    });
+  },
+  forUser(userId) {
+    return (Storage.getData(STORAGE_KEYS.NOTIFICATIONS) || []).filter(n => n.userId === userId || n.userId === 'ALL').reverse();
+  },
+  markRead(id) {
+    Storage.updateData(STORAGE_KEYS.NOTIFICATIONS, id, { read: true });
+    Router.render();
+  },
+  delete(id) {
+    Storage.deleteData(STORAGE_KEYS.NOTIFICATIONS, id);
+    Router.render();
+  }
+};
+
+/* --------------------- 4. TOKEN & QUEUE ENGINE (js/token.js & js/queue.js) --------------------- */
+const QueueEngine = {
+  recalculateAllQueues() {
+    const tokens = Storage.getData(STORAGE_KEYS.TOKENS) || [];
+    const settings = Storage.getData(STORAGE_KEYS.SETTINGS) || { avgConsultationDuration: 12 };
+    const avgMin = Number(settings.avgConsultationDuration) || 12;
+    const today = Storage.todayStr();
+
+    // Group active waiting tokens by doctorId + date
+    const activeByDoc = {};
+    tokens.forEach(t => {
+      if (t.date === today && t.status === 'Waiting') {
+        if (!activeByDoc[t.doctorId]) activeByDoc[t.doctorId] = [];
+        activeByDoc[t.doctorId].push(t);
+      }
+    });
+
+    // Priority tokens ahead of normal tokens, then by sequenceNum
+    Object.keys(activeByDoc).forEach(docId => {
+      activeByDoc[docId].sort((a, b) => {
+        const prioA = a.tokenType === 'Priority' ? 0 : 1;
+        const prioB = b.tokenType === 'Priority' ? 0 : 1;
+        if (prioA !== prioB) return prioA - prioB;
+        return a.sequenceNum - b.sequenceNum;
+      });
+      const hasServing = tokens.some(t => t.date === today && t.doctorId === docId && (t.status === 'Serving' || t.status === 'Called'));
+      activeByDoc[docId].forEach((t, idx) => {
+        t.queuePosition = idx + 1;
+        t.estimatedWaitMinutes = (idx + (hasServing ? 1 : 0)) * avgMin;
+      });
+    });
+
+    tokens.forEach(t => {
+      if (t.status !== 'Waiting') {
+        t.queuePosition = 0;
+        t.estimatedWaitMinutes = 0;
+      }
+    });
+
+    Storage.setData(STORAGE_KEYS.TOKENS, tokens);
+  },
+
+  generateToken({ patientId, doctorId, appointmentId = null, tokenType = 'Appointment', date = null }) {
+    const targetDate = date || Storage.todayStr();
+    const patients = Storage.getData(STORAGE_KEYS.PATIENTS) || [];
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    const departments = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+    const tokens = Storage.getData(STORAGE_KEYS.TOKENS) || [];
+
+    const patient = patients.find(p => p.id === patientId);
+    const doctor = doctors.find(d => d.id === doctorId);
+    if (!patient || !doctor) return { ok: false, message: 'Invalid patient or doctor selected.' };
+
+    // Prevent duplicate active token for same patient + doctor + date
+    const existingActive = tokens.find(t =>
+      t.patientId === patientId &&
+      t.doctorId === doctorId &&
+      t.date === targetDate &&
+      ['Waiting', 'Called', 'Serving'].includes(t.status)
+    );
+    if (existingActive) {
+      return { ok: false, message: `Patient already has an active token (${existingActive.tokenNumber}) with ${doctor.name} today.` };
+    }
+
+    const dept = departments.find(dp => dp.id === doctor.departmentId);
+    const prefix = dept ? dept.code : 'GEN';
+
+    // Determine next sequence for doctor & date (atomic single-thread check)
+    const docTokensToday = tokens.filter(t => t.doctorId === doctorId && t.date === targetDate);
+    let nextSeq = docTokensToday.reduce((max, t) => Math.max(max, t.sequenceNum || 0), 0) + 1;
+    let tokenNumber = `${prefix}-${String(nextSeq).padStart(3, '0')}`;
+    while (tokens.some(t => t.doctorId === doctorId && t.date === targetDate && t.tokenNumber === tokenNumber)) {
+      nextSeq++;
+      tokenNumber = `${prefix}-${String(nextSeq).padStart(3, '0')}`;
+    }
+
+    const newToken = {
+      id: Storage.generateUniqueId('TKN'),
+      tokenNumber,
+      sequenceNum: nextSeq,
+      patientId: patient.id,
+      patientName: patient.name,
+      doctorId: doctor.id,
+      departmentId: doctor.departmentId,
+      appointmentId,
+      tokenType,
+      date: targetDate,
+      generatedTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      queuePosition: 1,
+      status: 'Waiting',
+      estimatedWaitMinutes: 0,
+      consultationNotes: ''
+    };
+
+    Storage.addData(STORAGE_KEYS.TOKENS, newToken);
+    if (appointmentId) {
+      Storage.updateData(STORAGE_KEYS.APPOINTMENTS, appointmentId, { status: 'Checked-In' });
+    }
+    this.recalculateAllQueues();
+    if (patient.userId) {
+      Notifications.push(patient.userId, `Token ${tokenNumber} Generated`, `Your digital token for ${doctor.name} is ready. Track live queue status anytime.`, 'success');
+    }
+    const updatedToken = (Storage.getData(STORAGE_KEYS.TOKENS) || []).find(t => t.id === newToken.id);
+    return { ok: true, token: updatedToken };
+  },
+
+  callNextPatient(doctorId) {
+    const today = Storage.todayStr();
+    const tokens = Storage.getData(STORAGE_KEYS.TOKENS) || [];
+    const activeServing = tokens.find(t => t.date === today && t.doctorId === doctorId && (t.status === 'Serving' || t.status === 'Called'));
+    if (activeServing) {
+      return { ok: false, message: `Token ${activeServing.tokenNumber} is currently ${activeServing.status}. Complete or skip it first.` };
+    }
+    this.recalculateAllQueues();
+    const freshTokens = Storage.getData(STORAGE_KEYS.TOKENS) || [];
+    const nextWaiting = freshTokens
+      .filter(t => t.date === today && t.doctorId === doctorId && t.status === 'Waiting')
+      .sort((a, b) => a.queuePosition - b.queuePosition)[0];
+
+    if (!nextWaiting) {
+      return { ok: false, message: 'No waiting patients in queue for this doctor.' };
+    }
+
+    Storage.updateData(STORAGE_KEYS.TOKENS, nextWaiting.id, { status: 'Called' });
+    this.recalculateAllQueues();
+
+    const patient = (Storage.getData(STORAGE_KEYS.PATIENTS) || []).find(p => p.id === nextWaiting.patientId);
+    if (patient && patient.userId) {
+      Notifications.push(patient.userId, `Token ${nextWaiting.tokenNumber} Called!`, 'Please proceed immediately to the consultation room.', 'warning');
+    }
+    return { ok: true, token: nextWaiting };
+  },
+
+  transitionToken(tokenId, newStatus, notes = null) {
+    const tokens = Storage.getData(STORAGE_KEYS.TOKENS) || [];
+    const token = tokens.find(t => t.id === tokenId);
+    if (!token) return { ok: false, message: 'Token not found.' };
+
+    const validTransitions = {
+      Waiting: ['Called', 'Serving', 'Cancelled'],
+      Called: ['Serving', 'Skipped', 'Cancelled'],
+      Serving: ['Completed', 'Skipped'],
+      Skipped: ['Waiting', 'Called', 'Cancelled']
+    };
+
+    if (!validTransitions[token.status] || !validTransitions[token.status].includes(newStatus)) {
+      return { ok: false, message: `Invalid transition from ${token.status} to ${newStatus}.` };
+    }
+
+    const patch = { status: newStatus };
+    if (notes !== null) patch.consultationNotes = notes;
+    Storage.updateData(STORAGE_KEYS.TOKENS, tokenId, patch);
+
+    if (newStatus === 'Completed' && token.appointmentId) {
+      Storage.updateData(STORAGE_KEYS.APPOINTMENTS, token.appointmentId, { status: 'Completed' });
+    }
+    if (newStatus === 'Cancelled' && token.appointmentId) {
+      Storage.updateData(STORAGE_KEYS.APPOINTMENTS, token.appointmentId, { status: 'Cancelled' });
+    }
+
+    this.recalculateAllQueues();
+    return { ok: true };
+  }
+};
+
+/* --------------------- 5. APPOINTMENTS ENGINE (js/appointments.js) --------------------- */
+const AppointmentEngine = {
+  TIME_SLOTS: ['09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '12:00 PM', '02:00 PM', '02:30 PM', '03:00 PM', '03:30 PM', '04:00 PM', '04:30 PM'],
+
+  book({ patientId, doctorId, departmentId, date, timeSlot, reason, autoConfirm = true }) {
+    const today = Storage.todayStr();
+    if (date < today) return { ok: false, message: 'Cannot book an appointment in the past.' };
+    if (!patientId || !doctorId || !date || !timeSlot || !reason.trim()) {
+      return { ok: false, message: 'Please fill in all required appointment fields.' };
+    }
+
+    const patients = Storage.getData(STORAGE_KEYS.PATIENTS) || [];
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    const appointments = Storage.getData(STORAGE_KEYS.APPOINTMENTS) || [];
+
+    const patient = patients.find(p => p.id === patientId);
+    const doctor = doctors.find(d => d.id === doctorId);
+    if (!patient || !doctor) return { ok: false, message: 'Selected patient or doctor does not exist.' };
+    if (doctor.status !== 'Available') return { ok: false, message: `${doctor.name} is currently marked ${doctor.status}.` };
+
+    // Prevent duplicate active booking for same patient + doctor + date
+    const dup = appointments.find(a =>
+      a.patientId === patientId &&
+      a.doctorId === doctorId &&
+      a.date === date &&
+      !['Cancelled', 'Rejected', 'Completed'].includes(a.status)
+    );
+    if (dup) return { ok: false, message: 'You already have an active appointment with this doctor on the selected date.' };
+
+    // Prevent double-booked time slot
+    const slotTaken = appointments.find(a =>
+      a.doctorId === doctorId &&
+      a.date === date &&
+      a.timeSlot === timeSlot &&
+      !['Cancelled', 'Rejected'].includes(a.status)
+    );
+    if (slotTaken) return { ok: false, message: `Time slot ${timeSlot} is already booked. Please choose another slot.` };
+
+    // Check max daily capacity
+    const dayCount = appointments.filter(a => a.doctorId === doctorId && a.date === date && !['Cancelled', 'Rejected'].includes(a.status)).length;
+    if (dayCount >= (doctor.maxDailyPatients || 25)) {
+      return { ok: false, message: `${doctor.name} has reached maximum daily capacity for ${date}.` };
+    }
+
+    const newApt = {
+      id: Storage.generateUniqueId('APT'),
+      patientId: patient.id,
+      patientName: patient.name,
+      doctorId: doctor.id,
+      departmentId: departmentId || doctor.departmentId,
+      date,
+      timeSlot,
+      reason: reason.trim(),
+      status: autoConfirm ? 'Confirmed' : 'Pending',
+      createdAt: today
+    };
+
+    Storage.addData(STORAGE_KEYS.APPOINTMENTS, newApt);
+    if (patient.userId) {
+      Notifications.push(patient.userId, 'Appointment Booked', `Confirmed with ${doctor.name} on ${date} at ${timeSlot}.`, 'success');
+    }
+    return { ok: true, appointment: newApt };
+  }
+};
+
+/* --------------------- 6. UI HELPERS, QR & PDF PASS (js/utils.js) --------------------- */
+const UI = {
+  toast(message, type = 'primary') {
+    const container = document.getElementById('toastContainer');
+    const id = 'toast-' + Date.now();
+    const icons = {
+      success: 'bi-check-circle-fill text-success',
+      danger: 'bi-exclamation-octagon-fill text-danger',
+      warning: 'bi-exclamation-triangle-fill text-warning',
+      info: 'bi-info-circle-fill text-info',
+      primary: 'bi-sparkles text-primary'
+    };
+    const html = `
+      <div id="${id}" class="toast align-items-center border-0 shadow-lg mb-2" role="alert" style="border-radius: 14px; background: #0F172A; color: #F8FAFC;">
+        <div class="d-flex p-2">
+          <div class="toast-body d-flex align-items-center gap-2">
+            <i class="bi ${icons[type] || icons.primary} fs-5"></i>
+            <span class="small fw-medium">${message}</span>
+          </div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+      </div>`;
+    container.insertAdjacentHTML('beforeend', html);
+    const el = document.getElementById(id);
+    const bsToast = new bootstrap.Toast(el, { delay: 3600 });
+    bsToast.show();
+    el.addEventListener('hidden.bs.toast', () => el.remove());
+  },
+
+  openModal(title, bodyHtml, footerHtml = '') {
+    document.getElementById('globalModalTitle').innerHTML = title;
+    document.getElementById('globalModalBody').innerHTML = bodyHtml;
+    document.getElementById('globalModalFooter').innerHTML = footerHtml;
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('globalModal'));
+    modal.show();
+  },
+
+  closeModal() {
+    const el = document.getElementById('globalModal');
+    const modal = bootstrap.Modal.getInstance(el);
+    if (modal) modal.hide();
+  },
+
+  statusBadge(status) {
+    const map = {
+      Available: 'badge-soft-success',
+      Confirmed: 'badge-soft-primary',
+      'Checked-In': 'badge-soft-teal',
+      Waiting: 'badge-soft-warning',
+      Called: 'badge-soft-primary',
+      Serving: 'badge-soft-success',
+      Completed: 'badge-soft-slate',
+      Pending: 'badge-soft-warning',
+      Skipped: 'badge-soft-danger',
+      Cancelled: 'badge-soft-danger',
+      Rejected: 'badge-soft-danger',
+      'On Leave': 'badge-soft-danger'
+    };
+    return `<span class="badge rounded-pill px-3 py-1 ${map[status] || 'badge-soft-slate'}">${status}</span>`;
+  },
+
+  renderTokenPassModal(tokenId) {
+    const tokens = Storage.getData(STORAGE_KEYS.TOKENS) || [];
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    const departments = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+    const settings = Storage.getData(STORAGE_KEYS.SETTINGS) || {};
+    const token = tokens.find(t => t.id === tokenId);
+    if (!token) return;
+
+    const doctor = doctors.find(d => d.id === token.doctorId) || { name: 'Assigned Doctor', room: 'Room 101' };
+    const dept = departments.find(dp => dp.id === token.departmentId) || { name: 'General Clinic' };
+
+    const html = `
+      <div id="printableTokenArea" class="token-pass-ticket p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25 px-3 py-1 mb-1">
+              <i class="bi bi-qr-code-scan me-1"></i> Q-MATE DIGITAL PASS
+            </span>
+            <h5 class="fw-bold mb-0 text-white">${settings.clinicName || 'Q-MATE Clinic'}</h5>
+          </div>
+          <div class="text-end">
+            <div class="small text-white-50">TOKEN NUMBER</div>
+            <div class="display-6 fw-bold font-display text-info">${token.tokenNumber}</div>
+          </div>
+        </div>
+
+        <div class="row g-3 my-2">
+          <div class="col-6">
+            <div class="small text-white-50">PATIENT</div>
+            <div class="fw-semibold">${token.patientName}</div>
+          </div>
+          <div class="col-6">
+            <div class="small text-white-50">STATUS</div>
+            <div><span class="badge bg-light text-dark">${token.status}</span> <span class="small text-info ms-1">(${token.tokenType})</span></div>
+          </div>
+          <div class="col-6">
+            <div class="small text-white-50">CONSULTANT</div>
+            <div class="fw-semibold">${doctor.name}</div>
+          </div>
+          <div class="col-6">
+            <div class="small text-white-50">DEPARTMENT & ROOM</div>
+            <div class="fw-semibold">${dept.name} • ${doctor.room || 'OPD'}</div>
+          </div>
+          <div class="col-6">
+            <div class="small text-white-50">DATE & GENERATED</div>
+            <div class="fw-semibold">${token.date} • ${token.generatedTime}</div>
+          </div>
+          <div class="col-6">
+            <div class="small text-white-50">QUEUE ESTIMATE</div>
+            <div class="fw-semibold text-warning">${token.status === 'Waiting' ? `Pos #${token.queuePosition} (~${token.estimatedWaitMinutes} mins)` : token.status}</div>
+          </div>
+        </div>
+
+        <div class="ticket-perforation my-3 pt-3 d-flex align-items-center justify-content-between gap-3">
+          <div class="small text-white-50">
+            <div class="text-white fw-semibold mb-1"><i class="bi bi-info-circle me-1"></i> Clinic Instructions</div>
+            Please arrive 10 minutes prior to your turn. Present this QR pass at the consultation door when called.
+          </div>
+          <div id="tokenQrBox" class="bg-white p-2 rounded-3 shadow-sm flex-shrink-0"></div>
+        </div>
+      </div>
+    `;
+
+    const footer = `
+      <button class="btn btn-outline-secondary rounded-pill px-4" onclick="window.print()">
+        <i class="bi bi-printer me-1"></i> Print Pass
+      </button>
+      <button class="btn btn-cinematic rounded-pill px-4" onclick="UI.downloadTokenPDF('${token.id}')">
+        <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF Pass
+      </button>
+    `;
+
+    this.openModal('Digital Queue Token Pass', html, footer);
+    setTimeout(() => {
+      const qrBox = document.getElementById('tokenQrBox');
+      if (qrBox && window.QRCode) {
+        qrBox.innerHTML = '';
+        // Non-sensitive tracking reference only
+        new QRCode(qrBox, {
+          text: `QMATE-VERIFY|${token.tokenNumber}|${token.date}|${token.id}`,
+          width: 84,
+          height: 84,
+          colorDark: '#0F172A',
+          colorLight: '#FFFFFF'
+        });
+      }
+    }, 120);
+  },
+
+  downloadTokenPDF(tokenId) {
+    const tokens = Storage.getData(STORAGE_KEYS.TOKENS) || [];
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    const departments = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+    const settings = Storage.getData(STORAGE_KEYS.SETTINGS) || {};
+    const token = tokens.find(t => t.id === tokenId);
+    if (!token || !window.jspdf) {
+      this.toast('PDF generator unavailable.', 'danger');
+      return;
+    }
+    const doctor = doctors.find(d => d.id === token.doctorId) || { name: 'Doctor' };
+    const dept = departments.find(dp => dp.id === token.departmentId) || { name: 'Department' };
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5' });
+
+    // Header Banner
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, 148, 38, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Q-MATE DIGITAL TOKEN PASS', 14, 17);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(settings.clinicName || 'Q-MATE Premier Medical Center', 14, 25);
+
+    // Token Hero Box
+    doc.setFillColor(239, 246, 255);
+    doc.roundedRect(14, 46, 120, 28, 4, 4, 'F');
+    doc.setTextColor(37, 99, 235);
+    doc.setFontSize(26);
+    doc.setFont('helvetica', 'bold');
+    doc.text(token.tokenNumber, 74, 64, { align: 'center' });
+
+    // Details
+    doc.setTextColor(30, 41, 59);
+    doc.setFontSize(11);
+    let y = 88;
+    const rows = [
+      ['Patient Name:', token.patientName],
+      ['Doctor:', doctor.name],
+      ['Department:', dept.name],
+      ['Date & Time:', `${token.date} at ${token.generatedTime}`],
+      ['Token Type:', token.tokenType],
+      ['Current Status:', token.status],
+      ['Verification Ref:', token.id]
+    ];
+    rows.forEach(([k, v]) => {
+      doc.setFont('helvetica', 'bold');
+      doc.text(k, 16, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(v), 62, y);
+      y += 9;
+    });
+
+    // Embed QR image from canvas if rendered
+    const qrCanvas = document.querySelector('#tokenQrBox canvas');
+    if (qrCanvas) {
+      doc.addImage(qrCanvas.toDataURL('image/png'), 'PNG', 52, 154, 42, 42);
+    }
+
+    doc.setFontSize(8.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text('Present this pass at the clinic reception or consultation room.', 74, 202, { align: 'center' });
+    doc.save(`${token.tokenNumber}-Pass.pdf`);
+    this.toast(`Downloaded ${token.tokenNumber}-Pass.pdf`, 'success');
+  }
+};
+
+/* --------------------- 7. ROUTER & VIEW CONTROLLER --------------------- */
+const Router = {
+  currentRoute: 'index',
+  activeCharts: [],
+
+  go(route) {
+    this.currentRoute = route;
+    window.location.hash = route;
+    this.render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+
+  destroyCharts() {
+    this.activeCharts.forEach(c => { try { c.destroy(); } catch (e) {} });
+    this.activeCharts = [];
+  },
+
+  render() {
+    this.destroyCharts();
+    const root = document.getElementById('appRoot');
+    const route = this.currentRoute || 'index';
+    const user = Auth.getCurrentUser();
+
+    // Route Protection for Role Portals
+    const protectedPrefixes = {
+      'admin/': 'Admin',
+      'receptionist/': 'Receptionist',
+      'doctor/': 'Doctor',
+      'patient/': 'Patient'
+    };
+    for (const [prefix, requiredRole] of Object.entries(protectedPrefixes)) {
+      if (route.startsWith(prefix)) {
+        if (!user) {
+          UI.toast('Please sign in to access that workspace.', 'warning');
+          this.currentRoute = 'login';
+          root.innerHTML = Views.login();
+          return;
+        }
+        if (user.role !== requiredRole) {
+          UI.toast(`Unauthorized access for ${user.role}. Redirecting to your portal.`, 'danger');
+          Auth.redirectByRole(user.role);
+          return;
+        }
+      }
+    }
+
+    // Public TV Display
+    if (route === 'display/queue-display') {
+      root.innerHTML = Views.queueDisplay();
+      Views.afterQueueDisplay();
+      return;
+    }
+
+    // Public Pages
+    const publicRoutes = {
+      'index': () => Views.landing(),
+      'login': () => Views.login(),
+      'register': () => Views.register(),
+      'doctors': () => Views.publicDoctors(),
+      'departments': () => Views.publicDepartments(),
+      'book-appointment': () => Views.publicBookAppointment(),
+      'track-token': () => Views.publicTrackToken()
+    };
+
+    if (publicRoutes[route]) {
+      root.innerHTML = Views.publicShell(route, publicRoutes[route]());
+      if (route === 'book-appointment') Views.afterBookForm();
+      return;
+    }
+
+    // Authenticated Dashboard Shell
+    root.innerHTML = Views.dashboardShell(route, user);
+    Views.afterDashboardRender(route, user);
+  }
+};
+
+/* --------------------- 8. ALL VIEWS & CINEMATIC COMPONENTS --------------------- */
+const Views = {
+  publicNavbar(active) {
+    const user = Auth.getCurrentUser();
+    const settings = Storage.getData(STORAGE_KEYS.SETTINGS) || {};
+    return `
+      <nav class="navbar navbar-expand-lg navbar-dark glass-nav sticky-top py-3">
+        <div class="container">
+          <a class="navbar-brand d-flex align-items-center gap-2 fw-bold font-display fs-4" href="#index" onclick="Router.go('index');return false;">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary text-white" style="width:38px;height:38px;box-shadow:0 0 20px rgba(37,99,235,0.6);">
+              <i class="bi bi-activity"></i>
+            </span>
+            <span>Q-MATE</span>
+          </a>
+          <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#pubNav">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="collapse navbar-collapse" id="pubNav">
+            <ul class="navbar-nav mx-auto gap-lg-2">
+              <li class="nav-item"><a class="nav-link ${active==='index'?'active fw-semibold':''}" href="#index" onclick="Router.go('index');return false;">Home</a></li>
+              <li class="nav-item"><a class="nav-link ${active==='doctors'?'active fw-semibold':''}" href="#doctors" onclick="Router.go('doctors');return false;">Doctors</a></li>
+              <li class="nav-item"><a class="nav-link ${active==='departments'?'active fw-semibold':''}" href="#departments" onclick="Router.go('departments');return false;">Departments</a></li>
+              <li class="nav-item"><a class="nav-link ${active==='book-appointment'?'active fw-semibold':''}" href="#book-appointment" onclick="Router.go('book-appointment');return false;">Book Appointment</a></li>
+              <li class="nav-item"><a class="nav-link ${active==='track-token'?'active fw-semibold':''}" href="#track-token" onclick="Router.go('track-token');return false;">Track Token</a></li>
+              <li class="nav-item"><a class="nav-link text-info fw-semibold" href="#display/queue-display" onclick="Router.go('display/queue-display');return false;"><i class="bi bi-tv me-1"></i>Live TV Screen</a></li>
+            </ul>
+            <div class="d-flex gap-2 mt-3 mt-lg-0">
+              ${user ? `
+                <button class="btn btn-cinematic btn-sm px-3" onclick="Auth.redirectByRole('${user.role}')">
+                  <i class="bi bi-grid-1x2-fill me-1"></i> ${user.role} Portal
+                </button>
+              ` : `
+                <button class="btn btn-outline-light btn-sm rounded-3 px-3" onclick="Router.go('login')">Sign In</button>
+                <button class="btn btn-cinematic btn-sm px-3" onclick="Router.go('register')">Patient Sign Up</button>
+              `}
+            </div>
+          </div>
+        </div>
+      </nav>
+    `;
+  },
+
+  publicShell(active, content) {
+    const settings = Storage.getData(STORAGE_KEYS.SETTINGS) || {};
+    return `
+      <div class="d-flex flex-column min-vh-100">
+        ${this.publicNavbar(active)}
+        <main class="flex-grow-1 view-animate">${content}</main>
+        <footer class="bg-dark text-white-50 py-5 border-top border-secondary border-opacity-25 mt-auto">
+          <div class="container">
+            <div class="row g-4 align-items-center">
+              <div class="col-md-6">
+                <div class="d-flex align-items-center gap-2 text-white fw-bold font-display fs-5 mb-2">
+                  <i class="bi bi-activity text-primary"></i> Q-MATE Digital Clinic Suite
+                </div>
+                <p class="small mb-1">${settings.clinicName || 'Q-MATE Premier Medical Center'} • ${settings.clinicAddress || ''}</p>
+                <p class="small text-secondary mb-0">Academic Demonstration Build • Powered by HTML5, Bootstrap 5, Chart.js & LocalStorage Engine.</p>
+              </div>
+              <div class="col-md-6 text-md-end">
+                <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+                  <button class="btn btn-sm btn-outline-light rounded-pill" onclick="Router.go('display/queue-display')"><i class="bi bi-tv me-1"></i>Lobby Display</button>
+                  <button class="btn btn-sm btn-outline-info rounded-pill" onclick="Router.go('track-token')"><i class="bi bi-qr-code me-1"></i>Track Token</button>
+                  <button class="btn btn-sm btn-outline-warning rounded-pill" onclick="Router.go('login')"><i class="bi bi-shield-lock me-1"></i>Staff Login</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </footer>
+      </div>
+    `;
+  },
+
+  /* ---------------- LANDING PAGE ---------------- */
+  landing() {
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    const departments = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+    const tokens = (Storage.getData(STORAGE_KEYS.TOKENS) || []).filter(t => t.date === Storage.todayStr());
+    const servingToken = tokens.find(t => t.status === 'Serving') || tokens[0];
+    const servingDoc = servingToken ? doctors.find(d => d.id === servingToken.doctorId) : doctors[0];
+
+    return `
+      <section class="cinematic-hero py-5">
+        <div class="cinematic-grid-overlay"></div>
+        <div class="container py-lg-5 position-relative">
+          <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+              <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill mb-4" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16);">
+                <span class="live-beacon"></span>
+                <span class="small fw-semibold text-info">REAL-TIME DIGITAL CLINIC ORCHESTRATION</span>
+              </div>
+              <h1 class="display-4 fw-bold font-display mb-3 lh-sm">
+                Zero Waiting Room Chaos. <span style="background: linear-gradient(90deg, #60A5FA, #2DD4BF); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Precision Queue Flow.</span>
+              </h1>
+              <p class="lead text-white-50 mb-4 pe-lg-5">
+                Q-MATE transforms clinic operations with instant QR token passes, live queue position telemetry, automated wait-time forecasting, and unified Doctor, Reception, and Admin command centers.
+              </p>
+              <div class="d-flex flex-wrap gap-3 mb-5">
+                <button class="btn btn-cinematic btn-lg px-4 py-3" onclick="Router.go('book-appointment')">
+                  <i class="bi bi-calendar2-check me-2"></i>Book Appointment
+                </button>
+                <button class="btn btn-teal btn-lg px-4 py-3" onclick="Router.go('track-token')">
+                  <i class="bi bi-broadcast me-2"></i>Track Live Token
+                </button>
+                <button class="btn btn-outline-light btn-lg px-4 py-3 rounded-3" onclick="Router.go('display/queue-display')">
+                  <i class="bi bi-tv me-2"></i>TV Queue Board
+                </button>
+              </div>
+
+              <!-- Instant 1-Click Cinematic Role Launchpad -->
+              <div class="p-3 rounded-4" style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255,255,255,0.12);">
+                <div class="small text-uppercase fw-bold text-info mb-2"><i class="bi bi-lightning-charge-fill me-1"></i>Instant Role Launchpad (Academic Demo Access)</div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button class="btn btn-sm btn-primary rounded-pill px-3" onclick="Auth.quickDemoLogin('Admin')"><i class="bi bi-shield-check me-1"></i>Admin Portal</button>
+                  <button class="btn btn-sm btn-info text-dark fw-semibold rounded-pill px-3" onclick="Auth.quickDemoLogin('Receptionist')"><i class="bi bi-person-badge me-1"></i>Reception Desk</button>
+                  <button class="btn btn-sm btn-success rounded-pill px-3" onclick="Auth.quickDemoLogin('Doctor')"><i class="bi bi-heart-pulse me-1"></i>Doctor Console</button>
+                  <button class="btn btn-sm btn-warning text-dark fw-semibold rounded-pill px-3" onclick="Auth.quickDemoLogin('Patient')"><i class="bi bi-person-heart me-1"></i>Patient App</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Live Telemetry Preview Card -->
+            <div class="col-lg-5">
+              <div class="glass-card-dark p-4 float-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 px-3 py-2">
+                    <span class="live-beacon me-2"></span>LIVE CLINIC PULSE
+                  </span>
+                  <span class="small text-white-50">${Storage.todayStr()}</span>
+                </div>
+                <div class="p-4 rounded-4 mb-3 text-center" style="background: linear-gradient(135deg, rgba(37,99,235,0.35), rgba(15,118,110,0.35)); border: 1px solid rgba(255,255,255,0.15);">
+                  <div class="small text-uppercase text-info fw-bold">NOW SERVING</div>
+                  <div class="display-3 fw-bold font-display text-white my-1">${servingToken ? servingToken.tokenNumber : 'CARD-002'}</div>
+                  <div class="small text-white-50">${servingDoc ? `${servingDoc.name} • ${servingDoc.room}` : 'Cardiology • Room 204'}</div>
+                </div>
+                <div class="row g-2 text-center">
+                  <div class="col-4">
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.05);">
+                      <div class="fs-4 fw-bold font-display text-white">${doctors.length}</div>
+                      <div class="small text-white-50">Specialists</div>
+                    </div>
+                  </div>
+                  <div class="col-4">
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.05);">
+                      <div class="fs-4 fw-bold font-display text-info">${departments.length}</div>
+                      <div class="small text-white-50">Departments</div>
+                    </div>
+                  </div>
+                  <div class="col-4">
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.05);">
+                      <div class="fs-4 fw-bold font-display text-warning">${tokens.filter(t=>t.status==='Waiting').length}</div>
+                      <div class="small text-white-50">In Queue</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Departments Showcase -->
+      <section class="py-5 container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
+          <div>
+            <span class="badge badge-soft-primary px-3 py-2 rounded-pill mb-2">CLINICAL DEPARTMENTS</span>
+            <h2 class="fw-bold mb-0">Specialized Centers of Care</h2>
+          </div>
+          <button class="btn btn-outline-primary rounded-pill" onclick="Router.go('departments')">Explore All Departments <i class="bi bi-arrow-right ms-1"></i></button>
+        </div>
+        <div class="row g-4">
+          ${departments.slice(0, 4).map(d => `
+            <div class="col-md-6 col-lg-3">
+              <div class="c-card p-4 h-100 d-flex flex-column">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-4 bg-primary bg-opacity-10 text-primary mb-3" style="width:52px;height:52px;">
+                  <i class="bi ${d.icon || 'bi-hospital'} fs-4"></i>
+                </div>
+                <h5 class="fw-bold">${d.name}</h5>
+                <p class="small text-muted flex-grow-1">${d.description}</p>
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                  <span class="small fw-semibold text-teal">${d.code}</span>
+                  <button class="btn btn-sm btn-link text-decoration-none fw-semibold p-0" onclick="Router.go('book-appointment')">Book Now →</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    `;
+  },
+
+  /* ---------------- LOGIN & REGISTER ---------------- */
+  login() {
+    return `
+      <div class="container py-5">
+        <div class="row justify-content-center">
+          <div class="col-md-7 col-lg-5">
+            <div class="c-card p-4 p-md-5">
+              <div class="text-center mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-4 bg-primary text-white mb-3" style="width:56px;height:56px;">
+                  <i class="bi bi-shield-lock-fill fs-3"></i>
+                </div>
+                <h3 class="fw-bold">Welcome to Q-MATE</h3>
+                <p class="text-muted small">Sign in to access your role-based clinic dashboard</p>
+              </div>
+              <form onsubmit="event.preventDefault(); const res = Auth.login(this.email.value, this.password.value); if(!res.ok) UI.toast(res.message, 'danger');">
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Email Address</label>
+                  <input type="email" name="email" class="form-control form-control-lg rounded-3" placeholder="admin@qmate.clinic" required>
+                </div>
+                <div class="mb-4">
+                  <label class="form-label small fw-semibold">Password</label>
+                  <input type="password" name="password" class="form-control form-control-lg rounded-3" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn-cinematic w-100 py-3 mb-3">Sign In to Workspace</button>
+              </form>
+
+              <div class="p-3 rounded-4 bg-light border mb-3">
+                <div class="small fw-bold text-muted mb-2">1-Click Demo Credentials (Password: <code>password123</code>)</div>
+                <div class="d-grid gap-2">
+                  <button class="btn btn-sm btn-outline-primary text-start d-flex justify-content-between" onclick="Auth.quickDemoLogin('Admin')"><span><strong>Admin:</strong> admin@qmate.clinic</span><span>Enter →</span></button>
+                  <button class="btn btn-sm btn-outline-teal text-start d-flex justify-content-between" style="border-color:#0F766E;color:#0F766E;" onclick="Auth.quickDemoLogin('Receptionist')"><span><strong>Receptionist:</strong> reception@qmate.clinic</span><span>Enter →</span></button>
+                  <button class="btn btn-sm btn-outline-success text-start d-flex justify-content-between" onclick="Auth.quickDemoLogin('Doctor')"><span><strong>Doctor:</strong> doctor@qmate.clinic</span><span>Enter →</span></button>
+                  <button class="btn btn-sm btn-outline-dark text-start d-flex justify-content-between" onclick="Auth.quickDemoLogin('Patient')"><span><strong>Patient:</strong> patient@qmate.clinic</span><span>Enter →</span></button>
+                </div>
+              </div>
+              <div class="text-center small">
+                New patient? <a href="#register" onclick="Router.go('register');return false;" class="fw-semibold text-primary">Create a Patient Account</a>
+              </div>
+              <div class="alert alert-secondary mt-3 mb-0 py-2 small">
+                <i class="bi bi-info-circle me-1"></i> Academic Demo Notice: Authentication uses browser LocalStorage and is not intended for production security.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  register() {
+    return `
+      <div class="container py-5">
+        <div class="row justify-content-center">
+          <div class="col-lg-7">
+            <div class="c-card p-4 p-md-5">
+              <h3 class="fw-bold mb-1">Patient Digital Registration</h3>
+              <p class="text-muted small mb-4">Create your Q-MATE profile to book appointments and receive instant QR tokens.</p>
+              <form onsubmit="Views.handlePatientRegister(event)">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Full Name *</label>
+                    <input type="text" name="name" class="form-control" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Email Address *</label>
+                    <input type="email" name="email" class="form-control" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Phone Number *</label>
+                    <input type="text" name="phone" class="form-control" placeholder="+1 555-0199" required>
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Age *</label>
+                    <input type="number" name="age" min="1" max="120" class="form-control" required>
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Gender *</label>
+                    <select name="gender" class="form-select" required>
+                      <option value="Female">Female</option>
+                      <option value="Male">Male</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Blood Group</label>
+                    <select name="bloodGroup" class="form-select">
+                      <option value="O+">O+</option><option value="O-">O-</option>
+                      <option value="A+">A+</option><option value="A-">A-</option>
+                      <option value="B+">B+</option><option value="B-">B-</option>
+                      <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                    </select>
+                  </div>
+                  <div class="col-md-8">
+                    <label class="form-label small fw-semibold">Address *</label>
+                    <input type="text" name="address" class="form-control" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Password *</label>
+                    <input type="password" name="password" minlength="6" class="form-control" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Confirm Password *</label>
+                    <input type="password" name="confirmPassword" minlength="6" class="form-control" required>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-cinematic w-100 py-3 mt-4">Register & Enter Patient Portal</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  handlePatientRegister(e) {
+    e.preventDefault();
+    const f = e.target;
+    if (f.password.value !== f.confirmPassword.value) {
+      UI.toast('Passwords do not match.', 'danger');
+      return;
+    }
+    const res = Auth.registerPatient({
+      name: f.name.value,
+      email: f.email.value,
+      phone: f.phone.value,
+      age: f.age.value,
+      gender: f.gender.value,
+      bloodGroup: f.bloodGroup.value,
+      address: f.address.value,
+      password: f.password.value
+    });
+    if (!res.ok) UI.toast(res.message, 'danger');
+  },
+
+  /* ---------------- PUBLIC DIRECTORIES, BOOKING & TRACKING ---------------- */
+  publicDoctors() {
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    const departments = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+    return `
+      <div class="container py-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+          <div>
+            <h2 class="fw-bold mb-1">Medical Specialists Directory</h2>
+            <p class="text-muted mb-0">Filter by department or book a direct consultation slot</p>
+          </div>
+          <select class="form-select w-auto rounded-pill px-4" onchange="document.querySelectorAll('.doc-item').forEach(el => el.style.display = (!this.value || el.dataset.dept === this.value) ? '' : 'none')">
+            <option value="">All Departments</option>
+            ${departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="row g-4">
+          ${doctors.map(doc => {
+            const dept = departments.find(d => d.id === doc.departmentId) || { name: 'Clinic' };
+            return `
+              <div class="col-md-6 col-lg-4 doc-item" data-dept="${doc.departmentId}">
+                <div class="c-card p-4 h-100 d-flex flex-column">
+                  <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="rounded-4 bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-4" style="width:56px;height:56px;">
+                      ${doc.name.split(' ').slice(1).map(n=>n[0]).join('')}
+                    </div>
+                    ${UI.statusBadge(doc.status)}
+                  </div>
+                  <h5 class="fw-bold mb-1">${doc.name}</h5>
+                  <div class="text-primary small fw-semibold mb-2">${doc.specialization}</div>
+                  <div class="small text-muted mb-3"><i class="bi bi-building me-1"></i>${dept.name} • ${doc.room || 'OPD'}</div>
+                  <div class="p-3 rounded-3 bg-light small mb-3">
+                    <div class="d-flex justify-content-between mb-1"><span>Hours:</span><strong>${doc.startTime} - ${doc.endTime}</strong></div>
+                    <div class="d-flex justify-content-between"><span>Consultation Fee:</span><strong class="text-success">$${doc.fee}</strong></div>
+                  </div>
+                  <button class="btn btn-cinematic w-100 mt-auto" onclick="Router.go('book-appointment')">Book Appointment</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  },
+
+  publicDepartments() {
+    const departments = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    return `
+      <div class="container py-5">
+        <h2 class="fw-bold mb-1">Clinical Departments</h2>
+        <p class="text-muted mb-4">Explore specialized medical units and assigned physicians</p>
+        <div class="row g-4">
+          ${departments.map(dept => {
+            const count = doctors.filter(d => d.departmentId === dept.id).length;
+            return `
+              <div class="col-md-6 col-lg-3">
+                <div class="c-card p-4 h-100 d-flex flex-column">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge badge-soft-teal px-3 py-2 rounded-pill">${dept.code}</span>
+                    <span class="small text-muted">${dept.floor || 'Main Building'}</span>
+                  </div>
+                  <h5 class="fw-bold">${dept.name}</h5>
+                  <p class="small text-muted flex-grow-1">${dept.description}</p>
+                  <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+                    <span class="small fw-semibold"><i class="bi bi-person-badge me-1 text-primary"></i>${count} Doctor(s)</span>
+                    <button class="btn btn-sm btn-outline-primary rounded-pill" onclick="Router.go('book-appointment')">Book</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  },
+
+  publicBookAppointment() {
+    const user = Auth.getCurrentUser();
+    const departments = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+    const today = Storage.todayStr();
+    return `
+      <div class="container py-5">
+        <div class="row justify-content-center">
+          <div class="col-lg-8">
+            <div class="c-card p-4 p-md-5">
+              <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                  <span class="badge badge-soft-primary px-3 py-1 rounded-pill mb-2">INSTANT SCHEDULING</span>
+                  <h3 class="fw-bold mb-0">Book Clinic Appointment</h3>
+                </div>
+                <i class="bi bi-calendar2-heart text-primary fs-1"></i>
+              </div>
+
+              <form id="publicBookingForm" onsubmit="Views.submitPublicBooking(event)">
+                ${!user || user.role !== 'Patient' ? `
+                  <div class="alert alert-info small rounded-4">
+                    <i class="bi bi-person-check me-1"></i> Booking as a new/guest patient? Enter your details below, or <a href="#login" onclick="Router.go('login');return false;" class="fw-bold">Sign In</a> to link to an existing patient account.
+                  </div>
+                  <div class="row g-3 mb-3">
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Patient Full Name *</label><input type="text" name="guestName" class="form-control" required></div>
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Phone Number *</label><input type="text" name="guestPhone" class="form-control" required></div>
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Email *</label><input type="email" name="guestEmail" class="form-control" required></div>
+                    <div class="col-md-3"><label class="form-label small fw-semibold">Age *</label><input type="number" name="guestAge" value="30" class="form-control" required></div>
+                    <div class="col-md-3"><label class="form-label small fw-semibold">Gender</label><select name="guestGender" class="form-select"><option>Female</option><option>Male</option></select></div>
+                  </div>
+                ` : `
+                  <div class="p-3 rounded-4 bg-light border mb-3 d-flex justify-content-between align-items-center">
+                    <div><span class="small text-muted">Booking for Patient:</span> <strong class="ms-1">${user.name}</strong> (${user.linkedId})</div>
+                    <span class="badge badge-soft-success">Verified Account</span>
+                  </div>
+                `}
+
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Department *</label>
+                    <select id="bookDeptSelect" name="departmentId" class="form-select" onchange="Views.updateBookingDoctors()" required>
+                      <option value="">Select Department</option>
+                      ${departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Doctor *</label>
+                    <select id="bookDocSelect" name="doctorId" class="form-select" onchange="Views.updateBookingSlots()" required>
+                      <option value="">Select Doctor</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Appointment Date *</label>
+                    <input type="date" id="bookDateInput" name="date" min="${today}" value="${today}" class="form-control" onchange="Views.updateBookingSlots()" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Available Time Slot *</label>
+                    <select id="bookSlotSelect" name="timeSlot" class="form-select" required>
+                      <option value="">Select Time Slot</option>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small fw-semibold">Reason for Visit / Symptoms *</label>
+                    <textarea name="reason" rows="2" class="form-control" placeholder="Describe symptoms or consultation purpose..." required></textarea>
+                  </div>
+                  <div class="col-12">
+                    <div class="form-check form-switch">
+                      <input class="form-check-input" type="checkbox" id="genTokenNow" name="genTokenNow" checked>
+                      <label class="form-check-label small fw-semibold" for="genTokenNow">Also generate Digital QR Queue Token immediately (for today's visits)</label>
+                    </div>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-cinematic w-100 py-3 mt-4">Confirm Appointment Booking</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  afterBookForm() {
+    const deptSel = document.getElementById('bookDeptSelect');
+    if (deptSel && deptSel.options.length > 1) {
+      deptSel.selectedIndex = 1;
+      this.updateBookingDoctors();
+    }
+  },
+
+  updateBookingDoctors() {
+    const deptId = document.getElementById('bookDeptSelect')?.value;
+    const docSel = document.getElementById('bookDocSelect');
+    if (!docSel) return;
+    const doctors = (Storage.getData(STORAGE_KEYS.DOCTORS) || []).filter(d => !deptId || d.departmentId === deptId);
+    docSel.innerHTML = doctors.map(d => `<option value="${d.id}">${d.name} ($${d.fee} • ${d.status})</option>`).join('');
+    this.updateBookingSlots();
+  },
+
+  updateBookingSlots() {
+    const docId = document.getElementById('bookDocSelect')?.value;
+    const date = document.getElementById('bookDateInput')?.value;
+    const slotSel = document.getElementById('bookSlotSelect');
+    if (!slotSel) return;
+    const appointments = Storage.getData(STORAGE_KEYS.APPOINTMENTS) || [];
+    const bookedSlots = appointments
+      .filter(a => a.doctorId === docId && a.date === date && !['Cancelled', 'Rejected'].includes(a.status))
+      .map(a => a.timeSlot);
+
+    slotSel.innerHTML = AppointmentEngine.TIME_SLOTS.map(s => {
+      const taken = bookedSlots.includes(s);
+      return `<option value="${s}" ${taken ? 'disabled' : ''}>${s} ${taken ? '(Booked)' : ''}</option>`;
+    }).join('');
+  },
+
+  submitPublicBooking(e) {
+    e.preventDefault();
+    const f = e.target;
+    const user = Auth.getCurrentUser();
+    let patientId = user && user.role === 'Patient' ? user.linkedId : null;
+
+    if (!patientId) {
+      // Create patient record for guest booking
+      const patients = Storage.getData(STORAGE_KEYS.PATIENTS) || [];
+      let existing = patients.find(p => p.email.toLowerCase() === f.guestEmail.value.trim().toLowerCase());
+      if (!existing) {
+        existing = Storage.addData(STORAGE_KEYS.PATIENTS, {
+          id: Storage.generateUniqueId('PAT'),
+          name: f.guestName.value.trim(),
+          email: f.guestEmail.value.trim(),
+          phone: f.guestPhone.value.trim(),
+          age: Number(f.guestAge.value),
+          gender: f.guestGender.value,
+          address: 'Walk-in / Online Booking',
+          bloodGroup: 'Unknown',
+          registrationDate: Storage.todayStr()
+        });
+      }
+      patientId = existing.id;
+    }
+
+    const res = AppointmentEngine.book({
+      patientId,
+      doctorId: f.doctorId.value,
+      departmentId: f.departmentId.value,
+      date: f.date.value,
+      timeSlot: f.timeSlot.value,
+      reason: f.reason.value
+    });
+
+    if (!res.ok) {
+      UI.toast(res.message, 'danger');
+      return;
+    }
+
+    UI.toast('Appointment confirmed!', 'success');
+    if (f.genTokenNow.checked && f.date.value === Storage.todayStr()) {
+      const tRes = QueueEngine.generateToken({
+        patientId,
+        doctorId: f.doctorId.value,
+        appointmentId: res.appointment.id,
+        tokenType: 'Appointment',
+        date: f.date.value
+      });
+      if (tRes.ok) {
+        UI.renderTokenPassModal(tRes.token.id);
+      }
+    }
+    if (user && user.role === 'Patient') Router.go('patient/my-appointments');
+  },
+
+  publicTrackToken() {
+    const tokens = (Storage.getData(STORAGE_KEYS.TOKENS) || []).filter(t => t.date === Storage.todayStr());
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    const departments = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+    return `
+      <div class="container py-5">
+        <div class="row justify-content-center mb-4">
+          <div class="col-lg-7 text-center">
+            <span class="badge badge-soft-teal px-3 py-2 rounded-pill mb-2"><span class="live-beacon me-2"></span>LIVE QUEUE TELEMETRY</span>
+            <h2 class="fw-bold">Track Your Digital Token</h2>
+            <p class="text-muted">Enter your token number (e.g., <code>CARD-003</code>) to inspect real-time position & wait estimate</p>
+            <div class="input-group input-group-lg shadow-sm rounded-4 overflow-hidden mt-3">
+              <input type="text" id="publicTrackInput" class="form-control border-0 px-4" placeholder="Enter Token Number (e.g. CARD-003)..." oninput="Views.filterPublicToken(this.value)">
+              <button class="btn btn-cinematic px-4" onclick="Views.filterPublicToken(document.getElementById('publicTrackInput').value)">Track</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="publicTrackResult" class="row g-4 justify-content-center">
+          ${tokens.map(t => {
+            const doc = doctors.find(d => d.id === t.doctorId) || { name: 'Doctor', room: 'OPD' };
+            const dept = departments.find(dp => dp.id === t.departmentId) || { name: 'Department' };
+            return `
+              <div class="col-md-6 col-lg-4 track-token-card" data-token="${t.tokenNumber.toLowerCase()}">
+                <div class="c-card p-4">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fs-3 fw-bold font-display text-primary">${t.tokenNumber}</span>
+                    ${UI.statusBadge(t.status)}
+                  </div>
+                  <div class="small fw-semibold mb-1">${doc.name} • ${dept.name}</div>
+                  <div class="small text-muted mb-3">Generated at ${t.generatedTime} • ${doc.room || 'Room 101'}</div>
+                  <div class="p-3 rounded-3 bg-light d-flex justify-content-between align-items-center">
+                    <div>
+                      <div class="small text-muted">Queue Position</div>
+                      <div class="fw-bold">${t.status === 'Waiting' ? `#${t.queuePosition}` : t.status}</div>
+                    </div>
+                    <div class="text-end">
+                      <div class="small text-muted">Est. Wait</div>
+                      <div class="fw-bold text-teal">${t.status === 'Waiting' ? `${t.estimatedWaitMinutes} mins` : 'Now / Done'}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  },
+
+  filterPublicToken(q) {
+    const query = (q || '').trim().toLowerCase();
+    document.querySelectorAll('.track-token-card').forEach(el => {
+      el.style.display = (!query || el.dataset.token.includes(query)) ? '' : 'none';
+    });
+  },
+
+  /* ---------------- PUBLIC TV QUEUE DISPLAY SCREEN ---------------- */
+  queueDisplay() {
+    const settings = Storage.getData(STORAGE_KEYS.SETTINGS) || {};
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    const departments = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+    const today = Storage.todayStr();
+    const tokens = (Storage.getData(STORAGE_KEYS.TOKENS) || []).filter(t => t.date === today);
+
+    const activeCards = doctors.map(doc => {
+      const dept = departments.find(d => d.id === doc.departmentId) || { name: 'General' };
+      const serving = tokens.find(t => t.doctorId === doc.id && (t.status === 'Serving' || t.status === 'Called'));
+      const waiting = tokens.filter(t => t.doctorId === doc.id && t.status === 'Waiting').sort((a,b) => a.queuePosition - b.queuePosition);
+      const next = waiting[0];
+      return `
+        <div class="col-md-6 col-xl-4">
+          <div class="tv-serving-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-info bg-opacity-25 text-info px-3 py-1">${dept.name}</span>
+              <span class="small text-white-50">${doc.room || 'OPD'}</span>
+            </div>
+            <h4 class="fw-bold text-white mb-3">${doc.name}</h4>
+            <div class="p-3 rounded-4 text-center mb-3" style="background: rgba(6, 11, 25, 0.7); border: 1px solid rgba(56, 189, 248, 0.25);">
+              <div class="small text-uppercase text-info fw-bold">CURRENTLY SERVING</div>
+              <div class="display-3 fw-bold font-display text-white my-1 token-pop">${serving ? serving.tokenNumber : '---'}</div>
+              <div class="small ${serving ? 'text-success' : 'text-white-50'}">${serving ? `${serving.status} Now` : 'Ready for Next Patient'}</div>
+            </div>
+            <div class="row g-2 text-center">
+              <div class="col-6">
+                <div class="p-2 rounded-3" style="background: rgba(255,255,255,0.06);">
+                  <div class="small text-white-50">NEXT TOKEN</div>
+                  <div class="fs-4 fw-bold font-display text-warning">${next ? next.tokenNumber : 'None'}</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="p-2 rounded-3" style="background: rgba(255,255,255,0.06);">
+                  <div class="small text-white-50">WAITING / EST.</div>
+                  <div class="fs-5 fw-bold text-white">${waiting.length} <span class="small text-info">(${waiting[0] ? waiting[0].estimatedWaitMinutes + 'm' : '0m'})</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const completed = tokens.filter(t => t.status === 'Completed').slice(-5).reverse();
+
+    return `
+      <div class="tv-display-screen p-4 p-lg-5 d-flex flex-column">
+        <div class="d-flex flex-wrap justify-content-between align-items-center pb-4 mb-4 border-bottom border-secondary border-opacity-25">
+          <div class="d-flex align-items-center gap-3">
+            <div class="rounded-4 bg-primary text-white d-flex align-items-center justify-content-center" style="width:54px;height:54px;">
+              <i class="bi bi-broadcast fs-2"></i>
+            </div>
+            <div>
+              <h2 class="fw-bold mb-0 font-display">${settings.clinicName || 'Q-MATE Premier Medical Center'}</h2>
+              <div class="text-info small"><span class="live-beacon me-2"></span>LIVE PATIENT QUEUE & TOKEN DISPLAY BOARD</div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-4 mt-3 mt-md-0">
+            <div class="text-end">
+              <div id="tvClock" class="fs-3 fw-bold font-display text-white">${new Date().toLocaleTimeString()}</div>
+              <div class="small text-white-50">${today}</div>
+            </div>
+            <button class="btn btn-outline-light btn-sm rounded-pill px-3" onclick="Router.go('index')">Exit Display</button>
+          </div>
+        </div>
+
+        <div class="row g-4 flex-grow-1">${activeCards}</div>
+
+        <div class="mt-4 pt-3 border-top border-secondary border-opacity-25 d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="badge bg-secondary px-3 py-2">RECENTLY COMPLETED:</span>
+            ${completed.length ? completed.map(c => `<span class="badge bg-dark border border-secondary px-3 py-2">${c.tokenNumber}</span>`).join('') : '<span class="small text-white-50">No completed tokens yet today</span>'}
+          </div>
+          <div class="small text-white-50">Privacy Notice: Patient names are hidden on public displays. Auto-syncs across browser tabs.</div>
+        </div>
+      </div>
+    `;
+  },
+
+  afterQueueDisplay() {
+    if (window._tvTimer) clearInterval(window._tvTimer);
+    window._tvTimer = setInterval(() => {
+      if (Router.currentRoute !== 'display/queue-display') {
+        clearInterval(window._tvTimer);
+        return;
+      }
+      const clock = document.getElementById('tvClock');
+      if (clock) clock.textContent = new Date().toLocaleTimeString();
+    }, 1000);
+  },
+
+  /* ---------------- AUTHENTICATED DASHBOARD SHELL ---------------- */
+  dashboardShell(route, user) {
+    const menus = {
+      Admin: [
+        { route: 'admin/dashboard', icon: 'bi-grid-1x2-fill', label: 'Command Center' },
+        { route: 'admin/manage-patients', icon: 'bi-people-fill', label: 'Patients' },
+        { route: 'admin/manage-doctors', icon: 'bi-heart-pulse-fill', label: 'Doctors' },
+        { route: 'admin/manage-departments', icon: 'bi-building-fill', label: 'Departments' },
+        { route: 'admin/manage-appointments', icon: 'bi-calendar2-check-fill', label: 'Appointments' },
+        { route: 'admin/manage-queues', icon: 'bi-ticket-perforated-fill', label: 'Tokens & Queues' },
+        { route: 'admin/manage-staff', icon: 'bi-person-badge-fill', label: 'Reception Staff' },
+        { route: 'admin/reports', icon: 'bi-bar-chart-line-fill', label: 'Reports & Backup' },
+        { route: 'admin/settings', icon: 'bi-sliders', label: 'Clinic Settings' }
+      ],
+      Receptionist: [
+        { route: 'receptionist/dashboard', icon: 'bi-grid-1x2-fill', label: 'Reception Desk' },
+        { route: 'receptionist/patient-registration', icon: 'bi-person-plus-fill', label: 'Patient Registration' },
+        { route: 'receptionist/generate-token', icon: 'bi-qr-code', label: 'Generate Token' },
+        { route: 'receptionist/queue-control', icon: 'bi-kanban-fill', label: 'Live Queue Control' }
+      ],
+      Doctor: [
+        { route: 'doctor/dashboard', icon: 'bi-grid-1x2-fill', label: 'Doctor Overview' },
+        { route: 'doctor/doctor-queue', icon: 'bi-people-fill', label: 'My Waiting Queue' },
+        { route: 'doctor/consultation', icon: 'bi-clipboard2-pulse-fill', label: 'Consultation Room' },
+        { route: 'doctor/doctor-schedule', icon: 'bi-calendar-week-fill', label: 'Schedule & History' }
+      ],
+      Patient: [
+        { route: 'patient/dashboard', icon: 'bi-grid-1x2-fill', label: 'My Health Hub' },
+        { route: 'patient/my-appointments', icon: 'bi-calendar2-check-fill', label: 'Appointments' },
+        { route: 'patient/my-token', icon: 'bi-qr-code-scan', label: 'My Digital Tokens' },
+        { route: 'patient/queue-status', icon: 'bi-broadcast', label: 'Live Queue Tracker' },
+        { route: 'patient/appointment-history', icon: 'bi-clock-history', label: 'Visit History' },
+        { route: 'patient/profile', icon: 'bi-person-circle', label: 'My Profile' }
+      ]
+    };
+
+    const navItems = menus[user.role] || [];
+    const notifs = Notifications.forUser(user.id);
+    const unreadCount = notifs.filter(n => !n.read).length;
+
+    return `
+      <div class="app-shell">
+        <aside id="appSidebar" class="app-sidebar no-print">
+          <div class="p-4 d-flex align-items-center justify-content-between border-bottom border-secondary border-opacity-25">
+            <a href="#index" onclick="Router.go('index');return false;" class="d-flex align-items-center gap-2 text-white text-decoration-none font-display fw-bold fs-4">
+              <span class="rounded-3 bg-primary d-inline-flex align-items-center justify-content-center" style="width:36px;height:36px;"><i class="bi bi-activity"></i></span>
+              <span>Q-MATE</span>
+            </a>
+            <button class="btn btn-sm btn-outline-light d-lg-none" onclick="document.getElementById('appSidebar').classList.remove('open')"><i class="bi bi-x-lg"></i></button>
+          </div>
+          <div class="px-4 py-3">
+            <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25 px-3 py-1 rounded-pill">${user.role} Portal</span>
+          </div>
+          <nav class="flex-grow-1 overflow-auto py-1">
+            ${navItems.map(item => `
+              <a class="sidebar-link ${route === item.route ? 'active' : ''}" onclick="Router.go('${item.route}'); document.getElementById('appSidebar')?.classList.remove('open');">
+                <i class="bi ${item.icon} fs-5"></i>
+                <span>${item.label}</span>
+              </a>
+            `).join('')}
+            <hr class="border-secondary opacity-25 mx-3">
+            <a class="sidebar-link text-info" onclick="Router.go('display/queue-display')">
+              <i class="bi bi-tv fs-5"></i><span>Public TV Display</span>
+            </a>
+            <a class="sidebar-link" onclick="Router.go('index')">
+              <i class="bi bi-house-door fs-5"></i><span>Public Website</span>
+            </a>
+          </nav>
+          <div class="p-3 border-top border-secondary border-opacity-25">
+            <button class="btn btn-outline-danger w-100 rounded-3 btn-sm py-2" onclick="Auth.logout()">
+              <i class="bi bi-box-arrow-right me-1"></i> Sign Out
+            </button>
+          </div>
+        </aside>
+
+        <div class="app-main">
+          <header class="topbar-glass px-4 py-3 d-flex justify-content-between align-items-center no-print">
+            <div class="d-flex align-items-center gap-3">
+              <button class="btn btn-light d-lg-none" onclick="document.getElementById('appSidebar').classList.toggle('open')"><i class="bi bi-list fs-4"></i></button>
+              <div>
+                <h5 class="fw-bold mb-0 text-capitalize">${route.split('/')[1]?.replace(/-/g, ' ') || 'Dashboard'}</h5>
+                <div class="small text-muted"><span class="live-beacon me-2"></span>${Storage.todayStr()} • Live Clinic Session</div>
+              </div>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+              <div class="dropdown">
+                <button class="btn btn-light rounded-circle position-relative" data-bs-toggle="dropdown" style="width:42px;height:42px;">
+                  <i class="bi bi-bell-fill text-dark"></i>
+                  ${unreadCount ? `<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">${unreadCount}</span>` : ''}
+                </button>
+                <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-3" style="width:320px;border-radius:16px;">
+                  <div class="fw-bold small mb-2">In-App Notifications (${unreadCount} unread)</div>
+                  <div style="max-height:240px;overflow-y:auto;">
+                    ${notifs.length ? notifs.map(n => `
+                      <div class="p-2 rounded-3 mb-2 ${n.read ? 'bg-light' : 'bg-primary bg-opacity-10'}">
+                        <div class="d-flex justify-content-between small fw-bold"><span>${n.title}</span><span class="text-muted">${n.timestamp}</span></div>
+                        <div class="small text-muted">${n.message}</div>
+                        <div class="mt-1 d-flex gap-2">
+                          ${!n.read ? `<button class="btn btn-link btn-sm p-0 small" onclick="Notifications.markRead('${n.id}')">Mark read</button>` : ''}
+                          <button class="btn btn-link btn-sm text-danger p-0 small" onclick="Notifications.delete('${n.id}')">Dismiss</button>
+                        </div>
+                      </div>
+                    `).join('') : '<div class="small text-muted text-center py-3">No notifications</div>'}
+                  </div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width:40px;height:40px;">
+                  ${user.name[0]}
+                </div>
+                <div class="d-none sm-block d-md-block">
+                  <div class="small fw-bold lh-1">${user.name}</div>
+                  <span class="small text-muted">${user.role}</span>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          <main class="p-4 flex-grow-1 view-animate">
+            ${this.renderDashboardBody(route, user)}
+          </main>
+        </div>
+      </div>
+    `;
+  },
+
+  renderDashboardBody(route, user) {
+    switch (route) {
+      /* ---------------- ADMIN VIEWS ---------------- */
+      case 'admin/dashboard': return this.adminDashboard();
+      case 'admin/manage-patients': return this.adminManagePatients();
+      case 'admin/manage-doctors': return this.adminManageDoctors();
+      case 'admin/manage-departments': return this.adminManageDepartments();
+      case 'admin/manage-appointments': return this.adminManageAppointments();
+      case 'admin/manage-queues': return this.adminManageQueues();
+      case 'admin/manage-staff': return this.adminManageStaff();
+      case 'admin/reports': return this.adminReports();
+      case 'admin/settings': return this.adminSettings();
+
+      /* ---------------- RECEPTIONIST VIEWS ---------------- */
+      case 'receptionist/dashboard': return this.receptionistDashboard();
+      case 'receptionist/patient-registration': return this.receptionistPatientReg();
+      case 'receptionist/generate-token': return this.receptionistGenerateToken();
+      case 'receptionist/queue-control': return this.receptionistQueueControl();
+
+      /* ---------------- DOCTOR VIEWS ---------------- */
+      case 'doctor/dashboard': return this.doctorDashboard(user);
+      case 'doctor/doctor-queue': return this.doctorQueue(user);
+      case 'doctor/consultation': return this.doctorConsultation(user);
+      case 'doctor/doctor-schedule': return this.doctorSchedule(user);
+
+      /* ---------------- PATIENT VIEWS ---------------- */
+      case 'patient/dashboard': return this.patientDashboard(user);
+      case 'patient/my-appointments': return this.patientAppointments(user);
+      case 'patient/my-token': return this.patientTokens(user);
+      case 'patient/queue-status': return this.patientQueueStatus(user);
+      case 'patient/appointment-history': return this.patientHistory(user);
+      case 'patient/profile': return this.patientProfile(user);
+
+      default: return `<div class="alert alert-warning">View not found.</div>`;
+    }
+  },
+
+  /* ==================== ADMIN PAGES ==================== */
+  adminDashboard() {
+    const patients = Storage.getData(STORAGE_KEYS.PATIENTS) || [];
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    const departments = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+    const appointments = Storage.getData(STORAGE_KEYS.APPOINTMENTS) || [];
+    const tokens = Storage.getData(STORAGE_KEYS.TOKENS) || [];
+    const today = Storage.todayStr();
+
+    const todayApts = appointments.filter(a => a.date === today);
+    const todayTokens = tokens.filter(t => t.date === today);
+    const waiting = todayTokens.filter(t => t.status === 'Waiting').length;
+    const completed = todayTokens.filter(t => t.status === 'Completed').length;
+    const cancelled = appointments.filter(a => a.status === 'Cancelled').length;
+
+    const kpis = [
+      { label: 'Total Patients', val: patients.length, icon: 'bi-people-fill', color: 'primary' },
+      { label: 'Total Doctors', val: doctors.length, icon: 'bi-heart-pulse-fill', color: 'teal' },
+      { label: 'Departments', val: departments.length, icon: 'bi-building-fill', color: 'info' },
+      { label: "Today's Appointments", val: todayApts.length, icon: 'bi-calendar-check-fill', color: 'primary' },
+      { label: "Today's Tokens", val: todayTokens.length, icon: 'bi-qr-code', color: 'success' },
+      { label: 'Waiting in Queue', val: waiting, icon: 'bi-hourglass-split', color: 'warning' },
+      { label: 'Completed Consults', val: completed, icon: 'bi-check2-circle', color: 'success' },
+      { label: 'Cancelled Apts', val: cancelled, icon: 'bi-x-circle-fill', color: 'danger' }
+    ];
+
+    return `
+      <div class="row g-3 mb-4">
+        ${kpis.map(k => `
+          <div class="col-6 col-md-4 col-xl-3">
+            <div class="stat-card-cinematic">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small text-muted fw-semibold">${k.label}</span>
+                <i class="bi ${k.icon} text-${k.color} fs-5"></i>
+              </div>
+              <div class="fs-2 fw-bold font-display">${k.val}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="c-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Department-Wise Appointments & Queue Load</h6>
+            <canvas id="adminDeptChart" height="140"></canvas>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="c-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Today's Token Status Distribution</h6>
+            <canvas id="adminTokenChart" height="180"></canvas>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="c-card p-4">
+            <h6 class="fw-bold mb-3">Doctor Daily Workload & Capacity Overview</h6>
+            <canvas id="adminDocChart" height="90"></canvas>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  adminManagePatients() {
+    const patients = Storage.getData(STORAGE_KEYS.PATIENTS) || [];
+    return `
+      <div class="c-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+          <input type="text" class="form-control w-auto" style="min-width:260px;" placeholder="Search patient name, ID, phone..." oninput="Views.filterTable('patTable', this.value)">
+          <button class="btn btn-cinematic" onclick="Views.openPatientModal()"><i class="bi bi-plus-lg me-1"></i>Add Patient</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle" id="patTable">
+            <thead class="table-light">
+              <tr><th>Patient ID</th><th>Full Name</th><th>Contact</th><th>Age/Gender</th><th>Blood</th><th>Registered</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              ${patients.map(p => `
+                <tr>
+                  <td><span class="badge badge-soft-primary">${p.id}</span></td>
+                  <td class="fw-bold">${p.name}</td>
+                  <td class="small">${p.phone}<br><span class="text-muted">${p.email}</span></td>
+                  <td>${p.age}y / ${p.gender}</td>
+                  <td><span class="badge bg-danger bg-opacity-10 text-danger">${p.bloodGroup || '-'}</span></td>
+                  <td class="small">${p.registrationDate}</td>
+                  <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="Views.openPatientModal('${p.id}')"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="if(confirm('Delete patient ${p.name}?')){Storage.deleteData(STORAGE_KEYS.PATIENTS,'${p.id}');Router.render();}"><i class="bi bi-trash"></i></button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  openPatientModal(id = null) {
+    const p = id ? (Storage.getData(STORAGE_KEYS.PATIENTS) || []).find(x => x.id === id) : {};
+    UI.openModal(id ? 'Edit Patient' : 'Register New Patient', `
+      <form id="patForm" onsubmit="Views.savePatient(event, '${id || ''}')">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label small fw-semibold">Full Name *</label><input name="name" value="${p?.name || ''}" class="form-control" required></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Email *</label><input type="email" name="email" value="${p?.email || ''}" class="form-control" required></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Phone *</label><input name="phone" value="${p?.phone || ''}" class="form-control" required></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Age *</label><input type="number" name="age" value="${p?.age || 30}" class="form-control" required></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Gender</label><select name="gender" class="form-select"><option ${p?.gender==='Female'?'selected':''}>Female</option><option ${p?.gender==='Male'?'selected':''}>Male</option></select></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Blood Group</label><input name="bloodGroup" value="${p?.bloodGroup || 'O+'}" class="form-control"></div>
+          <div class="col-md-8"><label class="form-label small fw-semibold">Address</label><input name="address" value="${p?.address || ''}" class="form-control"></div>
+        </div>
+        <button type="submit" class="btn btn-cinematic w-100 mt-4">Save Patient Record</button>
+      </form>
+    `);
+  },
+
+  savePatient(e, id) {
+    e.preventDefault();
+    const f = e.target;
+    const payload = {
+      name: f.name.value.trim(),
+      email: f.email.value.trim(),
+      phone: f.phone.value.trim(),
+      age: Number(f.age.value),
+      gender: f.gender.value,
+      bloodGroup: f.bloodGroup.value,
+      address: f.address.value.trim()
+    };
+    if (id) {
+      Storage.updateData(STORAGE_KEYS.PATIENTS, id, payload);
+      UI.toast('Patient updated.', 'success');
+    } else {
+      Storage.addData(STORAGE_KEYS.PATIENTS, { id: Storage.generateUniqueId('PAT'), ...payload, registrationDate: Storage.todayStr() });
+      UI.toast('New patient added.', 'success');
+    }
+    UI.closeModal();
+    Router.render();
+  },
+
+  adminManageDoctors() {
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    const departments = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+    return `
+      <div class="c-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <input type="text" class="form-control w-auto" placeholder="Search doctor..." oninput="Views.filterTable('docTable', this.value)">
+          <button class="btn btn-cinematic" onclick="Views.openDoctorModal()"><i class="bi bi-plus-lg me-1"></i>Add Doctor</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle" id="docTable">
+            <thead class="table-light">
+              <tr><th>ID</th><th>Doctor</th><th>Department</th><th>Hours & Cap</th><th>Fee</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              ${doctors.map(d => {
+                const dept = departments.find(dp => dp.id === d.departmentId);
+                return `
+                  <tr>
+                    <td><span class="badge badge-soft-teal">${d.id}</span></td>
+                    <td><strong>${d.name}</strong><br><span class="small text-muted">${d.specialization} • ${d.room || 'OPD'}</span></td>
+                    <td>${dept ? dept.name : '-'}</td>
+                    <td class="small">${d.startTime} - ${d.endTime}<br><span class="text-muted">Max: ${d.maxDailyPatients}/day</span></td>
+                    <td class="fw-bold">$${d.fee}</td>
+                    <td>${UI.statusBadge(d.status)}</td>
+                    <td>
+                      <button class="btn btn-sm btn-outline-primary" onclick="Views.openDoctorModal('${d.id}')"><i class="bi bi-pencil"></i></button>
+                      <button class="btn btn-sm btn-outline-danger" onclick="if(confirm('Delete ${d.name}?')){Storage.deleteData(STORAGE_KEYS.DOCTORS,'${d.id}');Router.render();}"><i class="bi bi-trash"></i></button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  openDoctorModal(id = null) {
+    const d = id ? (Storage.getData(STORAGE_KEYS.DOCTORS) || []).find(x => x.id === id) : {};
+    const departments = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+    UI.openModal(id ? 'Edit Doctor' : 'Add Specialist Doctor', `
+      <form onsubmit="Views.saveDoctor(event, '${id || ''}')">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label small fw-semibold">Full Name *</label><input name="name" value="${d?.name || ''}" class="form-control" required></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Email *</label><input type="email" name="email" value="${d?.email || ''}" class="form-control" required></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Department *</label>
+            <select name="departmentId" class="form-select">${departments.map(dp => `<option value="${dp.id}" ${d?.departmentId===dp.id?'selected':''}>${dp.name}</option>`).join('')}</select>
+          </div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Specialization *</label><input name="specialization" value="${d?.specialization || ''}" class="form-control" required></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Fee ($)</label><input type="number" name="fee" value="${d?.fee || 100}" class="form-control"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Max Daily Patients</label><input type="number" name="maxDailyPatients" value="${d?.maxDailyPatients || 25}" class="form-control"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Room</label><input name="room" value="${d?.room || 'Room 201'}" class="form-control"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Start Time</label><input type="time" name="startTime" value="${d?.startTime || '09:00'}" class="form-control"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">End Time</label><input type="time" name="endTime" value="${d?.endTime || '17:00'}" class="form-control"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Status</label>
+            <select name="status" class="form-select"><option ${d?.status==='Available'?'selected':''}>Available</option><option ${d?.status==='On Leave'?'selected':''}>On Leave</option></select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-cinematic w-100 mt-4">Save Doctor</button>
+      </form>
+    `);
+  },
+
+  saveDoctor(e, id) {
+    e.preventDefault();
+    const f = e.target;
+    const payload = {
+      name: f.name.value.trim(),
+      email: f.email.value.trim(),
+      departmentId: f.departmentId.value,
+      specialization: f.specialization.value.trim(),
+      fee: Number(f.fee.value),
+      maxDailyPatients: Number(f.maxDailyPatients.value),
+      room: f.room.value.trim(),
+      startTime: f.startTime.value,
+      endTime: f.endTime.value,
+      status: f.status.value,
+      availableDays: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
+    };
+    if (id) Storage.updateData(STORAGE_KEYS.DOCTORS, id, payload);
+    else Storage.addData(STORAGE_KEYS.DOCTORS, { id: Storage.generateUniqueId('DOC'), ...payload });
+    UI.closeModal();
+    UI.toast('Doctor saved successfully.', 'success');
+    Router.render();
+  },
+
+  adminManageDepartments() {
+    const depts = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    return `
+      <div class="c-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h6 class="fw-bold mb-0">Clinic Departments (${depts.length})</h6>
+          <button class="btn btn-cinematic" onclick="Views.openDeptModal()"><i class="bi bi-plus-lg me-1"></i>Add Department</button>
+        </div>
+        <div class="row g-3">
+          ${depts.map(d => {
+            const docCount = doctors.filter(doc => doc.departmentId === d.id).length;
+            return `
+              <div class="col-md-6 col-lg-4">
+                <div class="border rounded-4 p-3 h-100 d-flex flex-column">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge badge-soft-primary">${d.code}</span>
+                    <div>
+                      <button class="btn btn-sm btn-link p-1" onclick="Views.openDeptModal('${d.id}')"><i class="bi bi-pencil"></i></button>
+                      <button class="btn btn-sm btn-link text-danger p-1" onclick="if(confirm('Delete department?')){Storage.deleteData(STORAGE_KEYS.DEPARTMENTS,'${d.id}');Router.render();}"><i class="bi bi-trash"></i></button>
+                    </div>
+                  </div>
+                  <h6 class="fw-bold">${d.name}</h6>
+                  <p class="small text-muted flex-grow-1">${d.description}</p>
+                  <div class="small fw-semibold text-teal">${docCount} Assigned Doctors • ${d.floor || 'Main'}</div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  },
+
+  openDeptModal(id = null) {
+    const d = id ? (Storage.getData(STORAGE_KEYS.DEPARTMENTS) || []).find(x => x.id === id) : {};
+    UI.openModal(id ? 'Edit Department' : 'New Department', `
+      <form onsubmit="event.preventDefault(); const f=this; const p={name:f.name.value, code:f.code.value.toUpperCase(), floor:f.floor.value, description:f.description.value}; if('${id||''}') Storage.updateData(STORAGE_KEYS.DEPARTMENTS,'${id}',p); else Storage.addData(STORAGE_KEYS.DEPARTMENTS,{id:Storage.generateUniqueId('DEPT'),...p}); UI.closeModal(); Router.render();">
+        <div class="mb-3"><label class="form-label small fw-semibold">Department Name *</label><input name="name" value="${d?.name || ''}" class="form-control" required></div>
+        <div class="row g-3 mb-3">
+          <div class="col-6"><label class="form-label small fw-semibold">Token Prefix Code *</label><input name="code" maxlength="5" value="${d?.code || ''}" class="form-control" placeholder="CARD" required></div>
+          <div class="col-6"><label class="form-label small fw-semibold">Floor / Wing</label><input name="floor" value="${d?.floor || '2nd Floor'}" class="form-control"></div>
+        </div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Description</label><textarea name="description" class="form-control" rows="2">${d?.description || ''}</textarea></div>
+        <button type="submit" class="btn btn-cinematic w-100">Save Department</button>
+      </form>
+    `);
+  },
+
+  adminManageAppointments() {
+    const apts = (Storage.getData(STORAGE_KEYS.APPOINTMENTS) || []).slice().reverse();
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    return `
+      <div class="c-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h6 class="fw-bold mb-0">All Clinic Appointments (${apts.length})</h6>
+          <button class="btn btn-cinematic btn-sm" onclick="Router.go('book-appointment')"><i class="bi bi-plus-lg me-1"></i>New Appointment</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead class="table-light"><tr><th>Apt ID</th><th>Patient</th><th>Doctor</th><th>Date & Slot</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${apts.map(a => {
+                const doc = doctors.find(d => d.id === a.doctorId);
+                return `
+                  <tr>
+                    <td class="small fw-bold">${a.id}</td>
+                    <td>${a.patientName}</td>
+                    <td>${doc ? doc.name : a.doctorId}</td>
+                    <td class="small">${a.date}<br><strong>${a.timeSlot}</strong></td>
+                    <td class="small text-muted">${a.reason}</td>
+                    <td>${UI.statusBadge(a.status)}</td>
+                    <td>
+                      <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-success" title="Confirm" onclick="Storage.updateData(STORAGE_KEYS.APPOINTMENTS,'${a.id}',{status:'Confirmed'});Router.render();">✓</button>
+                        <button class="btn btn-outline-primary" title="Generate Token" onclick="const r=QueueEngine.generateToken({patientId:'${a.patientId}',doctorId:'${a.doctorId}',appointmentId:'${a.id}',date:'${a.date}'}); UI.toast(r.ok?'Token '+r.token.tokenNumber+' issued':r.message, r.ok?'success':'danger'); Router.render();">Token</button>
+                        <button class="btn btn-outline-danger" title="Cancel" onclick="Storage.updateData(STORAGE_KEYS.APPOINTMENTS,'${a.id}',{status:'Cancelled'});Router.render();">✕</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  adminManageQueues() {
+    const tokens = (Storage.getData(STORAGE_KEYS.TOKENS) || []).slice().reverse();
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    return `
+      <div class="c-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h6 class="fw-bold mb-0">Master Token & Queue Ledger</h6>
+          <button class="btn btn-teal btn-sm" onclick="QueueEngine.recalculateAllQueues();UI.toast('Queues recalculated','success');Router.render();">Recalculate Wait Times</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead class="table-light"><tr><th>Token</th><th>Patient</th><th>Doctor</th><th>Type</th><th>Pos / Wait</th><th>Status</th><th>Pass</th></tr></thead>
+            <tbody>
+              ${tokens.map(t => {
+                const doc = doctors.find(d => d.id === t.doctorId);
+                return `
+                  <tr>
+                    <td class="fw-bold text-primary font-display">${t.tokenNumber}</td>
+                    <td>${t.patientName}</td>
+                    <td>${doc ? doc.name : t.doctorId}</td>
+                    <td><span class="badge bg-light text-dark border">${t.tokenType}</span></td>
+                    <td class="small">${t.status==='Waiting' ? `#${t.queuePosition} (${t.estimatedWaitMinutes}m)` : '-'}</td>
+                    <td>${UI.statusBadge(t.status)}</td>
+                    <td><button class="btn btn-sm btn-outline-primary" onclick="UI.renderTokenPassModal('${t.id}')"><i class="bi bi-qr-code"></i> Pass</button></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  adminManageStaff() {
+    const users = (Storage.getData(STORAGE_KEYS.USERS) || []).filter(u => u.role === 'Receptionist');
+    return `
+      <div class="c-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h6 class="fw-bold mb-0">Receptionist Staff Accounts</h6>
+          <button class="btn btn-cinematic btn-sm" onclick="Views.openStaffModal()"><i class="bi bi-plus-lg me-1"></i>Add Receptionist</button>
+        </div>
+        <table class="table align-middle">
+          <thead class="table-light"><tr><th>ID</th><th>Name</th><th>Email</th><th>Shift</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${users.map(u => `
+              <tr>
+                <td>${u.linkedId || u.id}</td>
+                <td class="fw-bold">${u.name}</td>
+                <td>${u.email}</td>
+                <td>${u.shift || 'General Shift'}</td>
+                <td><button class="btn btn-sm btn-outline-danger" onclick="if(confirm('Remove staff?')){Storage.deleteData(STORAGE_KEYS.USERS,'${u.id}');Router.render();}"><i class="bi bi-trash"></i></button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  },
+
+  openStaffModal() {
+    UI.openModal('Add Receptionist Staff', `
+      <form onsubmit="event.preventDefault(); const f=this; Storage.addData(STORAGE_KEYS.USERS, {id:Storage.generateUniqueId('USR'), linkedId:Storage.generateUniqueId('REC'), name:f.name.value, email:f.email.value, password:f.password.value, role:'Receptionist', shift:f.shift.value}); UI.closeModal(); UI.toast('Receptionist added','success'); Router.render();">
+        <div class="mb-3"><label class="form-label small fw-semibold">Full Name *</label><input name="name" class="form-control" required></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Email *</label><input type="email" name="email" class="form-control" required></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Password *</label><input type="password" name="password" value="password123" class="form-control" required></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Shift</label><input name="shift" value="Morning (08:00 - 16:00)" class="form-control"></div>
+        <button type="submit" class="btn btn-cinematic w-100">Create Staff Account</button>
+      </form>
+    `);
+  },
+
+  adminReports() {
+    const appointments = Storage.getData(STORAGE_KEYS.APPOINTMENTS) || [];
+    const tokens = Storage.getData(STORAGE_KEYS.TOKENS) || [];
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+
+    return `
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <div class="c-card p-4 h-100">
+            <h5 class="fw-bold mb-2"><i class="bi bi-database-down text-primary me-2"></i>Database Backup & Restore (JSON)</h5>
+            <p class="small text-muted mb-4">Export the complete LocalStorage clinical database as a structured JSON backup, restore a previous snapshot, or reset demo records.</p>
+            <div class="d-flex flex-wrap gap-2 mb-4">
+              <button class="btn btn-cinematic" onclick="Storage.exportDatabase()"><i class="bi bi-download me-1"></i>Export JSON Backup</button>
+              <label class="btn btn-outline-primary mb-0">
+                <i class="bi bi-upload me-1"></i>Import JSON Backup
+                <input type="file" accept=".json" hidden onchange="const f=this.files[0]; if(f){const r=new FileReader(); r.onload=e=>Storage.importDatabase(e.target.result); r.readAsText(f);}">
+              </label>
+              <button class="btn btn-outline-danger" onclick="if(confirm('Reset all application data back to factory demo records?')){Storage.initializeDatabase(true);UI.toast('Demo data restored','warning');Router.render();}">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Demo Data
+              </button>
+            </div>
+            <div class="alert alert-light border small mb-0">
+              <strong>Storage Footprint:</strong> ${appointments.length} Appointments • ${tokens.length} Tokens • ${doctors.length} Doctors stored locally in browser <code>LocalStorage</code>.
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="c-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="fw-bold mb-0"><i class="bi bi-file-earmark-bar-graph text-teal me-2"></i>Doctor Performance Report</h5>
+              <button class="btn btn-sm btn-outline-secondary no-print" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print Report</button>
+            </div>
+            <table class="table table-sm align-middle">
+              <thead class="table-light"><tr><th>Doctor</th><th>Total Tokens</th><th>Completed</th><th>Waiting</th></tr></thead>
+              <tbody>
+                ${doctors.map(d => {
+                  const dt = tokens.filter(t => t.doctorId === d.id);
+                  return `<tr>
+                    <td class="fw-semibold">${d.name}</td>
+                    <td>${dt.length}</td>
+                    <td class="text-success fw-bold">${dt.filter(x=>x.status==='Completed').length}</td>
+                    <td class="text-warning fw-bold">${dt.filter(x=>x.status==='Waiting').length}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  adminSettings() {
+    const s = Storage.getData(STORAGE_KEYS.SETTINGS) || {};
+    return `
+      <div class="row justify-content-center">
+        <div class="col-lg-8">
+          <div class="c-card p-4">
+            <h5 class="fw-bold mb-3">Clinic Configuration & Queue Timing Rules</h5>
+            <form onsubmit="event.preventDefault(); const f=this; Storage.setData(STORAGE_KEYS.SETTINGS, {clinicName:f.clinicName.value, clinicAddress:f.clinicAddress.value, contactNumber:f.contactNumber.value, openingTime:f.openingTime.value, closingTime:f.closingTime.value, avgConsultationDuration:Number(f.avgConsultationDuration.value), tokenPrefix:f.tokenPrefix.value, maxDailyAppointments:Number(f.maxDailyAppointments.value), cancellationPolicy:f.cancellationPolicy.value}); QueueEngine.recalculateAllQueues(); UI.toast('Settings saved & wait estimates updated!','success');">
+              <div class="row g-3">
+                <div class="col-md-6"><label class="form-label small fw-semibold">Clinic Name</label><input name="clinicName" value="${s.clinicName || ''}" class="form-control" required></div>
+                <div class="col-md-6"><label class="form-label small fw-semibold">Contact Number</label><input name="contactNumber" value="${s.contactNumber || ''}" class="form-control"></div>
+                <div class="col-12"><label class="form-label small fw-semibold">Clinic Address</label><input name="clinicAddress" value="${s.clinicAddress || ''}" class="form-control"></div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Opening Time</label><input type="time" name="openingTime" value="${s.openingTime || '08:00'}" class="form-control"></div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Closing Time</label><input type="time" name="closingTime" value="${s.closingTime || '20:00'}" class="form-control"></div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Avg Consult (Mins)</label><input type="number" min="3" max="60" name="avgConsultationDuration" value="${s.avgConsultationDuration || 12}" class="form-control" required></div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Max Daily Apts</label><input type="number" name="maxDailyAppointments" value="${s.maxDailyAppointments || 30}" class="form-control"></div>
+                <div class="col-md-4"><label class="form-label small fw-semibold">Global Prefix</label><input name="tokenPrefix" value="${s.tokenPrefix || 'QM'}" class="form-control"></div>
+                <div class="col-md-8"><label class="form-label small fw-semibold">Cancellation Policy</label><input name="cancellationPolicy" value="${s.cancellationPolicy || ''}" class="form-control"></div>
+              </div>
+              <button type="submit" class="btn btn-cinematic mt-4 px-4">Save Configuration</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  /* ==================== RECEPTIONIST PAGES ==================== */
+  receptionistDashboard() {
+    const today = Storage.todayStr();
+    const patients = (Storage.getData(STORAGE_KEYS.PATIENTS) || []).filter(p => p.registrationDate === today);
+    const apts = (Storage.getData(STORAGE_KEYS.APPOINTMENTS) || []).filter(a => a.date === today);
+    const tokens = (Storage.getData(STORAGE_KEYS.TOKENS) || []).filter(t => t.date === today);
+
+    return `
+      <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="stat-card-cinematic"><div class="small text-muted">Today's Registrations</div><div class="fs-2 fw-bold font-display">${patients.length}</div></div></div>
+        <div class="col-md-3"><div class="stat-card-cinematic"><div class="small text-muted">Today's Appointments</div><div class="fs-2 fw-bold font-display text-primary">${apts.length}</div></div></div>
+        <div class="col-md-3"><div class="stat-card-cinematic"><div class="small text-muted">Tokens Issued</div><div class="fs-2 fw-bold font-display text-teal">${tokens.length}</div></div></div>
+        <div class="col-md-3"><div class="stat-card-cinematic"><div class="small text-muted">Waiting Patients</div><div class="fs-2 fw-bold font-display text-warning">${tokens.filter(t=>t.status==='Waiting').length}</div></div></div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-3 mb-4">
+        <button class="btn btn-cinematic" onclick="Router.go('receptionist/patient-registration')"><i class="bi bi-person-plus-fill me-2"></i>Register Walk-In Patient</button>
+        <button class="btn btn-teal" onclick="Router.go('receptionist/generate-token')"><i class="bi bi-qr-code me-2"></i>Issue Digital Token</button>
+        <button class="btn btn-outline-dark rounded-3" onclick="Router.go('receptionist/queue-control')"><i class="bi bi-kanban me-2"></i>Open Queue Control</button>
+      </div>
+
+      ${this.receptionistQueueControl()}
+    `;
+  },
+
+  receptionistPatientReg() {
+    return `
+      <div class="row justify-content-center">
+        <div class="col-lg-8">
+          <div class="c-card p-4">
+            <h5 class="fw-bold mb-3">Front-Desk Patient Registration</h5>
+            <form onsubmit="Views.savePatient(event, ''); Router.go('receptionist/generate-token');">
+              <div class="row g-3">
+                <div class="col-md-6"><label class="form-label small fw-semibold">Full Name *</label><input name="name" class="form-control" required></div>
+                <div class="col-md-6"><label class="form-label small fw-semibold">Phone *</label><input name="phone" class="form-control" required></div>
+                <div class="col-md-6"><label class="form-label small fw-semibold">Email *</label><input type="email" name="email" class="form-control" required></div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Age *</label><input type="number" name="age" value="32" class="form-control" required></div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Gender</label><select name="gender" class="form-select"><option>Female</option><option>Male</option></select></div>
+                <div class="col-md-4"><label class="form-label small fw-semibold">Blood Group</label><input name="bloodGroup" value="O+" class="form-control"></div>
+                <div class="col-md-8"><label class="form-label small fw-semibold">Address</label><input name="address" class="form-control" required></div>
+              </div>
+              <button type="submit" class="btn btn-cinematic mt-4">Register & Proceed to Token Issue</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  receptionistGenerateToken() {
+    const patients = Storage.getData(STORAGE_KEYS.PATIENTS) || [];
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    const apts = (Storage.getData(STORAGE_KEYS.APPOINTMENTS) || []).filter(a => a.date === Storage.todayStr() && a.status === 'Confirmed');
+
+    return `
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <div class="c-card p-4">
+            <h5 class="fw-bold mb-3">Issue Walk-In / Appointment Token</h5>
+            <form onsubmit="event.preventDefault(); const r=QueueEngine.generateToken({patientId:this.patientId.value, doctorId:this.doctorId.value, tokenType:this.tokenType.value}); if(r.ok){UI.toast('Token '+r.token.tokenNumber+' generated!','success'); UI.renderTokenPassModal(r.token.id); Router.render();} else UI.toast(r.message,'danger');">
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Select Patient *</label>
+                <select name="patientId" class="form-select" required>
+                  ${patients.map(p => `<option value="${p.id}">${p.name} (${p.id} • ${p.phone})</option>`).join('')}
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Select Doctor *</label>
+                <select name="doctorId" class="form-select" required>
+                  ${doctors.map(d => `<option value="${d.id}">${d.name} (${d.specialization})</option>`).join('')}
+                </select>
+              </div>
+              <div class="mb-4">
+                <label class="form-label small fw-semibold">Token Category *</label>
+                <select name="tokenType" class="form-select">
+                  <option value="Walk-in">Walk-in Token</option>
+                  <option value="Appointment">Appointment Token</option>
+                  <option value="Priority">Priority Token (Authorized Policy)</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-cinematic w-100 py-3"><i class="bi bi-qr-code me-2"></i>Generate Token & Print Pass</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="c-card p-4">
+            <h5 class="fw-bold mb-3">Today's Confirmed Appointments Ready for Check-In</h5>
+            ${apts.length ? apts.map(a => {
+              const doc = doctors.find(d => d.id === a.doctorId);
+              return `
+                <div class="p-3 border rounded-4 mb-2 d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="fw-bold">${a.patientName}</div>
+                    <div class="small text-muted">${doc ? doc.name : ''} • ${a.timeSlot}</div>
+                  </div>
+                  <button class="btn btn-sm btn-teal" onclick="const r=QueueEngine.generateToken({patientId:'${a.patientId}',doctorId:'${a.doctorId}',appointmentId:'${a.id}',tokenType:'Appointment'}); if(r.ok){UI.renderTokenPassModal(r.token.id);Router.render();}else UI.toast(r.message,'danger');">Check-In & Token</button>
+                </div>
+              `;
+            }).join('') : '<div class="text-muted small py-4 text-center">All confirmed appointments for today have been checked in.</div>'}
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  receptionistQueueControl() {
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    const tokens = (Storage.getData(STORAGE_KEYS.TOKENS) || []).filter(t => t.date === Storage.todayStr());
+    return `
+      <div class="row g-4">
+        ${doctors.map(doc => {
+          const docTokens = tokens.filter(t => t.doctorId === doc.id);
+          const active = docTokens.find(t => t.status === 'Serving' || t.status === 'Called');
+          const waiting = docTokens.filter(t => t.status === 'Waiting').sort((a,b) => a.queuePosition - b.queuePosition);
+          return `
+            <div class="col-lg-6">
+              <div class="c-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div>
+                    <h6 class="fw-bold mb-0">${doc.name}</h6>
+                    <span class="small text-muted">${doc.specialization} • ${doc.room || 'OPD'}</span>
+                  </div>
+                  <button class="btn btn-sm btn-cinematic" onclick="const r=QueueEngine.callNextPatient('${doc.id}'); UI.toast(r.ok?'Called '+r.token.tokenNumber:r.message, r.ok?'success':'warning'); Router.render();">
+                    <i class="bi bi-megaphone-fill me-1"></i>Call Next
+                  </button>
+                </div>
+
+                <div class="p-3 rounded-4 bg-light border mb-3 d-flex justify-content-between align-items-center">
+                  <div>
+                    <span class="small text-muted d-block">ACTIVE TOKEN</span>
+                    <strong class="fs-4 font-display text-primary">${active ? `${active.tokenNumber} (${active.patientName})` : 'Idle'}</strong>
+                  </div>
+                  ${active ? `
+                    <div class="d-flex gap-1">
+                      ${active.status === 'Called' ? `<button class="btn btn-sm btn-success" onclick="QueueEngine.transitionToken('${active.id}','Serving');Router.render();">Start</button>` : ''}
+                      <button class="btn btn-sm btn-primary" onclick="QueueEngine.transitionToken('${active.id}','Completed');Router.render();">Complete</button>
+                      <button class="btn btn-sm btn-outline-danger" onclick="QueueEngine.transitionToken('${active.id}','Skipped');Router.render();">Skip</button>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <div class="small fw-bold text-muted mb-2">Waiting Queue (${waiting.length})</div>
+                ${waiting.length ? waiting.map(w => `
+                  <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+                    <span><strong>#${w.queuePosition} ${w.tokenNumber}</strong> — ${w.patientName} <span class="badge bg-light text-dark border">${w.tokenType}</span></span>
+                    <div class="d-flex gap-1">
+                      <button class="btn btn-sm btn-outline-primary py-0" onclick="UI.renderTokenPassModal('${w.id}')">Pass</button>
+                      <button class="btn btn-sm btn-outline-danger py-0" onclick="QueueEngine.transitionToken('${w.id}','Cancelled');Router.render();">Cancel</button>
+                    </div>
+                  </div>
+                `).join('') : '<div class="small text-muted">No patients waiting.</div>'}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  },
+
+  /* ==================== DOCTOR PAGES ==================== */
+  doctorDashboard(user) {
+    const docId = user.linkedId || 'DOC-101';
+    const today = Storage.todayStr();
+    const tokens = (Storage.getData(STORAGE_KEYS.TOKENS) || []).filter(t => t.doctorId === docId && t.date === today);
+    const serving = tokens.find(t => t.status === 'Serving' || t.status === 'Called');
+    const waiting = tokens.filter(t => t.status === 'Waiting');
+    const completed = tokens.filter(t => t.status === 'Completed');
+
+    return `
+      <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="stat-card-cinematic"><div class="small text-muted">Current Active Token</div><div class="fs-2 fw-bold font-display text-primary">${serving ? serving.tokenNumber : 'None'}</div></div></div>
+        <div class="col-md-3"><div class="stat-card-cinematic"><div class="small text-muted">Waiting Patients</div><div class="fs-2 fw-bold font-display text-warning">${waiting.length}</div></div></div>
+        <div class="col-md-3"><div class="stat-card-cinematic"><div class="small text-muted">Completed Today</div><div class="fs-2 fw-bold font-display text-success">${completed.length}</div></div></div>
+        <div class="col-md-3"><div class="stat-card-cinematic"><div class="small text-muted">Total Daily Tokens</div><div class="fs-2 fw-bold font-display">${tokens.length}</div></div></div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-7">
+          ${this.doctorConsultation(user)}
+        </div>
+        <div class="col-lg-5">
+          <div class="c-card p-4">
+            <h6 class="fw-bold mb-3">Consultation Breakdown</h6>
+            <canvas id="doctorStatsChart" height="200"></canvas>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  doctorQueue(user) {
+    const docId = user.linkedId || 'DOC-101';
+    const today = Storage.todayStr();
+    const tokens = (Storage.getData(STORAGE_KEYS.TOKENS) || []).filter(t => t.doctorId === docId && t.date === today);
+    const waiting = tokens.filter(t => t.status === 'Waiting').sort((a,b) => a.queuePosition - b.queuePosition);
+    const skipped = tokens.filter(t => t.status === 'Skipped');
+
+    return `
+      <div class="c-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">My Live Waiting Queue (${waiting.length})</h5>
+          <button class="btn btn-cinematic" onclick="const r=QueueEngine.callNextPatient('${docId}'); UI.toast(r.ok?'Called '+r.token.tokenNumber:r.message, r.ok?'success':'warning'); Router.render();">
+            <i class="bi bi-megaphone-fill me-1"></i>Call Next Patient
+          </button>
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead class="table-light"><tr><th>Pos</th><th>Token</th><th>Patient</th><th>Type</th><th>Est. Wait</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${waiting.length ? waiting.map(w => `
+                <tr>
+                  <td><span class="badge badge-soft-primary">#${w.queuePosition}</span></td>
+                  <td class="fw-bold font-display text-primary">${w.tokenNumber}</td>
+                  <td>${w.patientName}</td>
+                  <td>${w.tokenType}</td>
+                  <td>${w.estimatedWaitMinutes} mins</td>
+                  <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="QueueEngine.transitionToken('${w.id}','Cancelled');Router.render();">Cancel</button>
+                  </td>
+                </tr>
+              `).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">No patients currently waiting.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      ${skipped.length ? `
+        <div class="c-card p-4">
+          <h6 class="fw-bold mb-3 text-danger">Skipped Tokens (Recallable)</h6>
+          ${skipped.map(s => `
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+              <span><strong>${s.tokenNumber}</strong> — ${s.patientName}</span>
+              <button class="btn btn-sm btn-outline-primary" onclick="QueueEngine.transitionToken('${s.id}','Waiting');Router.render();">Recall to Queue</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    `;
+  },
+
+  doctorConsultation(user) {
+    const docId = user.linkedId || 'DOC-101';
+    const today = Storage.todayStr();
+    const tokens = (Storage.getData(STORAGE_KEYS.TOKENS) || []).filter(t => t.doctorId === docId && t.date === today);
+    const active = tokens.find(t => t.status === 'Serving' || t.status === 'Called');
+    const patients = Storage.getData(STORAGE_KEYS.PATIENTS) || [];
+    const patient = active ? patients.find(p => p.id === active.patientId) : null;
+
+    if (!active) {
+      return `
+        <div class="c-card p-5 text-center">
+          <i class="bi bi-clipboard2-pulse text-primary display-4 mb-3"></i>
+          <h5 class="fw-bold">No Patient Currently in Consultation Room</h5>
+          <p class="text-muted small mb-4">Call the next waiting patient from your queue to begin consultation.</p>
+          <button class="btn btn-cinematic px-4" onclick="const r=QueueEngine.callNextPatient('${docId}'); UI.toast(r.ok?'Called '+r.token.tokenNumber:r.message, r.ok?'success':'warning'); Router.render();">
+            <i class="bi bi-megaphone-fill me-2"></i>Call Next Patient
+          </button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="c-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <span class="badge badge-soft-success mb-1">${active.status.toUpperCase()}</span>
+            <h4 class="fw-bold mb-0">${active.tokenNumber} — ${active.patientName}</h4>
+          </div>
+          <div class="d-flex gap-2">
+            ${active.status === 'Called' ? `<button class="btn btn-teal btn-sm" onclick="QueueEngine.transitionToken('${active.id}','Serving');Router.render();">Start Serving</button>` : ''}
+            <button class="btn btn-outline-danger btn-sm" onclick="QueueEngine.transitionToken('${active.id}','Skipped');Router.render();">Skip Patient</button>
+          </div>
+        </div>
+        ${patient ? `
+          <div class="p-3 rounded-4 bg-light border mb-3 row g-2 small">
+            <div class="col-4"><strong>Age/Gender:</strong> ${patient.age}y / ${patient.gender}</div>
+            <div class="col-4"><strong>Blood Group:</strong> ${patient.bloodGroup}</div>
+            <div class="col-4"><strong>Phone:</strong> ${patient.phone}</div>
+          </div>
+        ` : ''}
+        <form onsubmit="event.preventDefault(); QueueEngine.transitionToken('${active.id}','Completed', this.notes.value); UI.toast('Consultation completed & saved!','success'); Router.render();">
+          <label class="form-label small fw-semibold">Clinical Observations & Prescription Notes</label>
+          <textarea name="notes" rows="4" class="form-control mb-3" placeholder="Enter diagnosis, vitals, and follow-up instructions...">${active.consultationNotes || ''}</textarea>
+          <button type="submit" class="btn btn-cinematic w-100 py-2"><i class="bi bi-check2-circle me-2"></i>Complete Consultation</button>
+        </form>
+      </div>
+    `;
+  },
+
+  doctorSchedule(user) {
+    const docId = user.linkedId || 'DOC-101';
+    const doc = (Storage.getData(STORAGE_KEYS.DOCTORS) || []).find(d => d.id === docId);
+    const history = (Storage.getData(STORAGE_KEYS.TOKENS) || []).filter(t => t.doctorId === docId && t.status === 'Completed').reverse();
+
+    return `
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <div class="c-card p-4">
+            <h5 class="fw-bold mb-3">My Availability & Schedule</h5>
+            ${doc ? `
+              <form onsubmit="event.preventDefault(); Storage.updateData(STORAGE_KEYS.DOCTORS,'${doc.id}',{startTime:this.startTime.value, endTime:this.endTime.value, maxDailyPatients:Number(this.maxDailyPatients.value), status:this.status.value}); UI.toast('Schedule updated','success');">
+                <div class="mb-3"><label class="form-label small fw-semibold">Start Time</label><input type="time" name="startTime" value="${doc.startTime}" class="form-control"></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">End Time</label><input type="time" name="endTime" value="${doc.endTime}" class="form-control"></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Max Daily Patients</label><input type="number" name="maxDailyPatients" value="${doc.maxDailyPatients}" class="form-control"></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Availability Status</label>
+                  <select name="status" class="form-select"><option ${doc.status==='Available'?'selected':''}>Available</option><option ${doc.status==='On Leave'?'selected':''}>On Leave</option></select>
+                </div>
+                <button type="submit" class="btn btn-cinematic w-100">Update Schedule</button>
+              </form>
+            ` : ''}
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="c-card p-4">
+            <h5 class="fw-bold mb-3">Completed Consultation History (${history.length})</h5>
+            ${history.length ? history.map(h => `
+              <div class="p-3 border rounded-4 mb-2">
+                <div class="d-flex justify-content-between small fw-bold"><span>${h.tokenNumber} — ${h.patientName}</span><span class="text-muted">${h.date}</span></div>
+                <div class="small text-muted mt-1">${h.consultationNotes || 'Routine consultation completed.'}</div>
+              </div>
+            `).join('') : '<div class="text-muted small">No completed consultations yet.</div>'}
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  /* ==================== PATIENT PAGES ==================== */
+  patientDashboard(user) {
+    const patId = user.linkedId;
+    const today = Storage.todayStr();
+    const apts = (Storage.getData(STORAGE_KEYS.APPOINTMENTS) || []).filter(a => a.patientId === patId);
+    const tokens = (Storage.getData(STORAGE_KEYS.TOKENS) || []).filter(t => t.patientId === patId);
+    const activeToken = tokens.find(t => t.date === today && ['Waiting', 'Called', 'Serving'].includes(t.status));
+
+    return `
+      <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="stat-card-cinematic"><div class="small text-muted">Active Token</div><div class="fs-2 fw-bold font-display text-primary">${activeToken ? activeToken.tokenNumber : 'None'}</div></div></div>
+        <div class="col-md-3"><div class="stat-card-cinematic"><div class="small text-muted">Queue Position</div><div class="fs-2 fw-bold font-display text-teal">${activeToken ? (activeToken.status === 'Waiting' ? `#${activeToken.queuePosition}` : activeToken.status) : '-'}</div></div></div>
+        <div class="col-md-3"><div class="stat-card-cinematic"><div class="small text-muted">Est. Waiting Time</div><div class="fs-2 fw-bold font-display text-warning">${activeToken && activeToken.status === 'Waiting' ? `${activeToken.estimatedWaitMinutes}m` : '0m'}</div></div></div>
+        <div class="col-md-3"><div class="stat-card-cinematic"><div class="small text-muted">Total Appointments</div><div class="fs-2 fw-bold font-display">${apts.length}</div></div></div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        <button class="btn btn-cinematic" onclick="Router.go('book-appointment')"><i class="bi bi-calendar-plus me-2"></i>Book New Appointment</button>
+        ${activeToken ? `<button class="btn btn-teal" onclick="UI.renderTokenPassModal('${activeToken.id}')"><i class="bi bi-qr-code-scan me-2"></i>Open My QR Token Pass</button>` : ''}
+      </div>
+
+      ${this.patientQueueStatus(user)}
+    `;
+  },
+
+  patientAppointments(user) {
+    const patId = user.linkedId;
+    const apts = (Storage.getData(STORAGE_KEYS.APPOINTMENTS) || []).filter(a => a.patientId === patId).reverse();
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    return `
+      <div class="c-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">My Appointments</h5>
+          <button class="btn btn-cinematic btn-sm" onclick="Router.go('book-appointment')">+ Book Appointment</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead class="table-light"><tr><th>Doctor</th><th>Date & Slot</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${apts.map(a => {
+                const doc = doctors.find(d => d.id === a.doctorId);
+                return `
+                  <tr>
+                    <td class="fw-bold">${doc ? doc.name : a.doctorId}</td>
+                    <td class="small">${a.date} • <strong>${a.timeSlot}</strong></td>
+                    <td class="small text-muted">${a.reason}</td>
+                    <td>${UI.statusBadge(a.status)}</td>
+                    <td>
+                      ${['Confirmed', 'Pending'].includes(a.status) ? `
+                        <button class="btn btn-sm btn-teal" onclick="const r=QueueEngine.generateToken({patientId:'${patId}',doctorId:'${a.doctorId}',appointmentId:'${a.id}',date:'${a.date}'}); if(r.ok){UI.renderTokenPassModal(r.token.id);Router.render();}else UI.toast(r.message,'danger');">Get Token</button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="Storage.updateData(STORAGE_KEYS.APPOINTMENTS,'${a.id}',{status:'Cancelled'});Router.render();">Cancel</button>
+                      ` : '-'}
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  patientTokens(user) {
+    const patId = user.linkedId;
+    const tokens = (Storage.getData(STORAGE_KEYS.TOKENS) || []).filter(t => t.patientId === patId).reverse();
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    return `
+      <div class="row g-4">
+        ${tokens.length ? tokens.map(t => {
+          const doc = doctors.find(d => d.id === t.doctorId);
+          return `
+            <div class="col-md-6">
+              <div class="c-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="fs-3 fw-bold font-display text-primary">${t.tokenNumber}</span>
+                  ${UI.statusBadge(t.status)}
+                </div>
+                <div class="fw-semibold">${doc ? doc.name : 'Consultant'}</div>
+                <div class="small text-muted mb-3">${t.date} • Generated ${t.generatedTime}</div>
+                <button class="btn btn-cinematic btn-sm" onclick="UI.renderTokenPassModal('${t.id}')"><i class="bi bi-qr-code me-1"></i>View Pass & Download PDF</button>
+              </div>
+            </div>
+          `;
+        }).join('') : '<div class="col-12"><div class="c-card p-5 text-center text-muted">No digital tokens generated yet.</div></div>'}
+      </div>
+    `;
+  },
+
+  patientQueueStatus(user) {
+    const patId = user.linkedId;
+    const today = Storage.todayStr();
+    const tokens = Storage.getData(STORAGE_KEYS.TOKENS) || [];
+    const myToken = tokens.find(t => t.patientId === patId && t.date === today && ['Waiting', 'Called', 'Serving'].includes(t.status));
+    if (!myToken) {
+      return `<div class="c-card p-4 text-center text-muted">You have no active queue token today. Book an appointment or check in to receive a live token.</div>`;
+    }
+    const serving = tokens.find(t => t.date === today && t.doctorId === myToken.doctorId && (t.status === 'Serving' || t.status === 'Called'));
+    const doctor = (Storage.getData(STORAGE_KEYS.DOCTORS) || []).find(d => d.id === myToken.doctorId);
+    return `
+      <div class="c-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><span class="live-beacon me-2"></span>Live Queue Telemetry</h5>
+          <button class="btn btn-sm btn-outline-primary" onclick="UI.renderTokenPassModal('${myToken.id}')">Open QR Pass</button>
+        </div>
+        <div class="row g-3 text-center">
+          <div class="col-md-4"><div class="p-3 rounded-4 bg-light"><div class="small text-muted">YOUR TOKEN</div><div class="fs-2 fw-bold font-display text-primary">${myToken.tokenNumber}</div><div>${UI.statusBadge(myToken.status)}</div></div></div>
+          <div class="col-md-4"><div class="p-3 rounded-4 bg-light"><div class="small text-muted">NOW SERVING</div><div class="fs-2 fw-bold font-display text-success">${serving ? serving.tokenNumber : 'Waiting'}</div><div class="small text-muted">${doctor ? doctor.name : ''}</div></div></div>
+          <div class="col-md-4"><div class="p-3 rounded-4 bg-light"><div class="small text-muted">ESTIMATED WAIT</div><div class="fs-2 fw-bold font-display text-warning">${myToken.status === 'Waiting' ? `${myToken.estimatedWaitMinutes} mins` : 'Your Turn!'}</div><div class="small text-muted">${myToken.status === 'Waiting' ? `Position #${myToken.queuePosition}` : 'Proceed to room'}</div></div></div>
+        </div>
+      </div>
+    `;
+  },
+
+  patientHistory(user) {
+    const patId = user.linkedId;
+    const completed = (Storage.getData(STORAGE_KEYS.TOKENS) || []).filter(t => t.patientId === patId && t.status === 'Completed').reverse();
+    const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+    return `
+      <div class="c-card p-4">
+        <h5 class="fw-bold mb-3">Past Consultations & Clinical Notes</h5>
+        ${completed.length ? completed.map(c => {
+          const doc = doctors.find(d => d.id === c.doctorId);
+          return `
+            <div class="p-3 border rounded-4 mb-3">
+              <div class="d-flex justify-content-between fw-bold"><span>${c.tokenNumber} • ${doc ? doc.name : 'Doctor'}</span><span class="small text-muted">${c.date}</span></div>
+              <p class="small text-muted mb-0 mt-1">${c.consultationNotes || 'Consultation completed.'}</p>
+            </div>
+          `;
+        }).join('') : '<div class="text-muted small">No completed consultation records found.</div>'}
+      </div>
+    `;
+  },
+
+  patientProfile(user) {
+    const pat = (Storage.getData(STORAGE_KEYS.PATIENTS) || []).find(p => p.id === user.linkedId);
+    if (!pat) return '<div class="alert alert-warning">Patient profile not found.</div>';
+    return `
+      <div class="row justify-content-center">
+        <div class="col-lg-7">
+          <div class="c-card p-4">
+            <h5 class="fw-bold mb-3">Personal Health Profile (${pat.id})</h5>
+            <form onsubmit="event.preventDefault(); const f=this; Storage.updateData(STORAGE_KEYS.PATIENTS,'${pat.id}',{name:f.name.value, phone:f.phone.value, age:Number(f.age.value), bloodGroup:f.bloodGroup.value, address:f.address.value}); UI.toast('Profile updated!','success');">
+              <div class="row g-3">
+                <div class="col-md-6"><label class="form-label small fw-semibold">Full Name</label><input name="name" value="${pat.name}" class="form-control"></div>
+                <div class="col-md-6"><label class="form-label small fw-semibold">Phone</label><input name="phone" value="${pat.phone}" class="form-control"></div>
+                <div class="col-md-4"><label class="form-label small fw-semibold">Age</label><input type="number" name="age" value="${pat.age}" class="form-control"></div>
+                <div class="col-md-4"><label class="form-label small fw-semibold">Blood Group</label><input name="bloodGroup" value="${pat.bloodGroup}" class="form-control"></div>
+                <div class="col-md-4"><label class="form-label small fw-semibold">Registered</label><input value="${pat.registrationDate}" class="form-control" disabled></div>
+                <div class="col-12"><label class="form-label small fw-semibold">Address</label><input name="address" value="${pat.address}" class="form-control"></div>
+              </div>
+              <button type="submit" class="btn btn-cinematic mt-4">Save Changes</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  filterTable(tableId, query) {
+    const q = query.toLowerCase();
+    document.querySelectorAll(`#${tableId} tbody tr`).forEach(tr => {
+      tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  },
+
+  /* ---------------- CHART.JS ANALYTICS BINDING ---------------- */
+  afterDashboardRender(route, user) {
+    if (!window.Chart) return;
+    if (route === 'admin/dashboard') {
+      const departments = Storage.getData(STORAGE_KEYS.DEPARTMENTS) || [];
+      const appointments = Storage.getData(STORAGE_KEYS.APPOINTMENTS) || [];
+      const tokens = Storage.getData(STORAGE_KEYS.TOKENS) || [];
+      const doctors = Storage.getData(STORAGE_KEYS.DOCTORS) || [];
+
+      const deptCtx = document.getElementById('adminDeptChart');
+      if (deptCtx) {
+        Router.activeCharts.push(new Chart(deptCtx, {
+          type: 'bar',
+          data: {
+            labels: departments.map(d => d.name),
+            datasets: [{
+              label: 'Appointments',
+              data: departments.map(d => appointments.filter(a => a.departmentId === d.id).length),
+              backgroundColor: '#2563EB',
+              borderRadius: 8
+            }, {
+              label: 'Tokens Issued',
+              data: departments.map(d => tokens.filter(t => t.departmentId === d.id).length),
+              backgroundColor: '#0F766E',
+              borderRadius: 8
+            }]
+          },
+          options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        }));
+      }
+
+      const tokenCtx = document.getElementById('adminTokenChart');
+      if (tokenCtx) {
+        const statuses = ['Waiting', 'Called', 'Serving', 'Completed', 'Skipped', 'Cancelled'];
+        Router.activeCharts.push(new Chart(tokenCtx, {
+          type: 'doughnut',
+          data: {
+            labels: statuses,
+            datasets: [{
+              data: statuses.map(s => tokens.filter(t => t.status === s).length),
+              backgroundColor: ['#F59E0B', '#3B82F6', '#0F766E', '#16A34A', '#DC2626', '#64748B'],
+              borderWidth: 0
+            }]
+          },
+          options: { responsive: true, cutout: '68%', plugins: { legend: { position: 'bottom' } } }
+        }));
+      }
+
+      const docCtx = document.getElementById('adminDocChart');
+      if (docCtx) {
+        Router.activeCharts.push(new Chart(docCtx, {
+          type: 'line',
+          data: {
+            labels: doctors.map(d => d.name),
+            datasets: [{
+              label: 'Assigned Tokens',
+              data: doctors.map(d => tokens.filter(t => t.doctorId === d.id).length),
+              borderColor: '#2563EB',
+              backgroundColor: 'rgba(37,99,235,0.12)',
+              fill: true,
+              tension: 0.35
+            }, {
+              label: 'Daily Capacity',
+              data: doctors.map(d => d.maxDailyPatients),
+              borderColor: '#0F766E',
+              borderDash: [5, 5],
+              tension: 0.35
+            }]
+          },
+          options: { responsive: true }
+        }));
+      }
+    }
+
+    if (route === 'doctor/dashboard') {
+      const docId = user.linkedId || 'DOC-101';
+      const tokens = (Storage.getData(STORAGE_KEYS.TOKENS) || []).filter(t => t.doctorId === docId);
+      const ctx = document.getElementById('doctorStatsChart');
+      if (ctx) {
+        const labels = ['Waiting', 'Serving/Called', 'Completed', 'Skipped'];
+        Router.activeCharts.push(new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{
+              data: [
+                tokens.filter(t => t.status === 'Waiting').length,
+                tokens.filter(t => ['Serving', 'Called'].includes(t.status)).length,
+                tokens.filter(t => t.status === 'Completed').length,
+                tokens.filter(t => t.status === 'Skipped').length
+              ],
+              backgroundColor: ['#F59E0B', '#2563EB', '#16A34A', '#DC2626']
+            }]
+          },
+          options: { responsive: true, cutout: '65%' }
+        }));
+      }
+    }
+  }
+};
+
+/* --------------------- 9. MULTI-TAB SYNC & BOOTSTRAP --------------------- */
+window.addEventListener('storage', (e) => {
+  if (e.key && e.key.startsWith('qmate_')) {
+    Router.render();
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  Storage.initializeDatabase(false);
+  QueueEngine.recalculateAllQueues();
+  const initialHash = window.location.hash.replace('#', '');
+  Router.currentRoute = initialHash || 'index';
+  Router.render();
+});
+</script>
+</body>
+</html>
